@@ -26,7 +26,14 @@ client_game_res/7.2_live/output_49008628_644b3d946e/client/Android/
 └── VideoAssets/Android/*.usm                cutscenes (279 files, 14.1 GB)
 ```
 
-**Known gap:** one silence file, `output_48722240_0000000000/client_silence/General/AssetBundles/blocks/00/29342328.blk`, is still the old version from the APK: 752 bytes instead of 15 784. The client had not downloaded the new one yet.
+**One silence file is older.** `blocks/00/29342328.blk` of the silence data exists only in the
+version that comes with the APK (752 bytes); the newer one (15 784 bytes) was never downloaded
+by the Waydroid client. The mirror's silence `data_versions` therefore lists the APK version
+(md5 `46a28b059aa8017751409eda49ebb32d`, hash `bf9ec4f324e5c0b6`, 752 bytes), and the region file
+names that list (md5 `9919a2ed2aa58aaeaa2b1e1671b0e26a`, hash `56c0b4d5cd98a2e0`, 521 bytes).
+The unchanged list is kept next to it as `data_versions.official-15784`. With the official list
+the client stops with error -9011, because the file size never matches. The `hash` field is
+xxHash64 of the file.
 
 The game data folders are the paths the 7.2 client asked for on the first phone test (2026-12-08). `0000000000` is our own suffix from the region file.
 

@@ -15,7 +15,7 @@ This repository holds only our own code and the guide. It contains no APK and no
 | Server dialog at every start, server check | ✅ |
 | All HoYoverse addresses go to the chosen server | ✅ |
 | Login with a Grasscutter account | ✅ |
-| Game download (≈ 54 GB with one voice language) from the server's mirror | 🟡 Starts and runs at LAN speed; not finished yet. |
+| Game download (≈ 54 GB with one voice language) from the server's mirror | ✅ Runs at LAN speed. |
 | Playing | ❔ Not tested yet. |
 
 ## What you need
