@@ -27,6 +27,29 @@ This repository holds only our own code and the guide. It contains no APK and no
 | The download mirror on the server | Optional, but without it the phone downloads the 78 GB from the official server. See [tools/android-mirror-7.2.0](https://github.com/propanisen/Grasscutter/tree/main/tools/android-mirror-7.2.0). |
 | JDK 17+, Android `build-tools` and `platforms;android-35`, `zip` | See [Building](#building). |
 
+### Checking your copy of the clone
+
+The build is tested with exactly this file. If you get the clone from somewhere other than
+YuukiPS, compare it before building:
+
+```sh
+sha256sum apk/720GI_OS_Clone_V3.apk
+# 7ab033a7cd7d84df7a6efa84c716f165f7aaf3d57af5d679f63a16fdbad00506  (736 595 553 bytes)
+```
+
+Keep your copy. If YuukiPS stops offering it, this build has no other input.
+
+### Why not the official APK?
+
+The official app cannot talk to a private server, even with all addresses redirected:
+
+- It checks that every dispatch answer is signed with HoYoverse's key, and it encrypts the login
+  for HoYoverse's key. A private server has neither key.
+- Changing that means patching the protected game code, which the clone already does and this
+  repository does not.
+
+The PC client has the same limit; there it is solved by a client patch.
+
 ## Contents
 
 | Path | What it is |
