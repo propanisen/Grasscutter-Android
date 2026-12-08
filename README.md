@@ -120,3 +120,11 @@ The package name stays `com.yuuki.gios`, so the app can be installed next to the
 - The Grasscutter fork with the Android 7.2.0 region file (`data/version/7.2.0/OSRELAndroid7.2.0.json`).
 - `server.http.mirrorPath` set to the mirror folder, e.g. `/opt/gc-mirror`.
 - The mirror filled as described in `tools/android-mirror-7.2.0/README.md` of the Grasscutter repository.
+
+## Credits
+
+- [YuukiPS](https://github.com/YuukiPS): the 7.2 clone APK this build starts from. Its game-side
+  hooks, the call names in `com.yuuki.patch.*` and `libyuukiverifyfix.so` are their work; this
+  repository only replaces the Java part behind those calls. Get the clone from YuukiPS
+  yourself: it is not part of this repository.
+- [Grasscutter](https://github.com/Grasscutters/Grasscutter): the server.
