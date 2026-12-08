@@ -1,0 +1,68 @@
+# server-mirror: what goes onto the server, and where
+
+This folder holds a 1:1 copy of the download mirror on the server: `/opt/gc-mirror` in the Grasscutter container. Only this README is in the repository; the files themselves stay local.
+
+- It holds everything Android clients download from the server: about 78 GB, with all four voice languages.
+- To set up a new container, upload this folder's content to the same place there.
+- The README itself is not uploaded.
+
+## Contents
+
+| Folder | Size | What it is | Can it be downloaded again? |
+| --- | --- | --- | --- |
+| `client_game_res/7.2_live/output_49008628_644b3d946e/client/Android/` | 76.3 GB, 1742 files + lists | Graphics, models, videos, music, all four voice languages | Yes, with `mirror_res.py`, as long as the official server still offers 7.2 |
+| `client_design_data/7.2_live/output_49008628_0000000000/client/General/AssetBundles/` and `.../output_48722240_0000000000/client_silence/General/AssetBundles/` | 1.26 GB, 537 files + 2 lists | Game data (533 files) and silence data (4 files) | **No.** This copy is the only one, so keep it. |
+
+The resource folder in detail:
+
+```text
+client_game_res/7.2_live/output_49008628_644b3d946e/client/Android/
+├── res_versions_external, res_versions_medium, res_versions_streaming   lists
+├── patch_node_versions, base_revision                                    lists
+├── ctable.dat, hardware_model_config.json, vulkan_gpu_list_config.txt, svc_catalog
+├── AssetBundles/blocks/NN/*.blk             graphics and models (617 files, 20.1 GB)
+├── AudioAssets/*.pck, AudioAssets/*/        music and effects (7.5 GB)
+├── AudioAssets/English(US)/  Japanese/  Korean/  Chinese/    voices (≈ 8–9.5 GB each)
+└── VideoAssets/Android/*.usm                cutscenes (279 files, 14.1 GB)
+```
+
+**Known gap:** one silence file, `output_48722240_0000000000/client_silence/General/AssetBundles/blocks/00/29342328.blk`, is still the old version from the APK: 752 bytes instead of 15 784. The client had not downloaded the new one yet.
+
+The game data folders are the paths the 7.2 client asked for on the first phone test (2026-12-08). `0000000000` is our own suffix from the region file.
+
+## Uploading to a new container
+
+1. **Add the mirror volume.** On the Proxmox host, add a 100 GB volume to the container. It is mounted right away and left out of backups:
+
+   ```sh
+   pct set <ct> -mp0 local-lvm:100,mp=/opt/gc-mirror,backup=0
+   ```
+
+2. **Copy this folder's content.** Run this on the PC, from the `Grasscutter-Android` folder. It sends about 78 GB, roughly 15–30 minutes on a home network:
+
+   ```sh
+   tar -C server-mirror --exclude=README.md -cf - . |
+       ssh root@<proxmox-host> "pct exec <ct> -- tar -C /opt/gc-mirror -xf -"
+   ```
+
+3. **Point Grasscutter at the mirror.** In the container's `config.json`, set this under `server.http`, then restart Grasscutter:
+
+   ```json
+   "mirrorPath": "/opt/gc-mirror"
+   ```
+
+4. **Check it.** This must answer `200 2624`:
+
+   ```sh
+   curl -s -o /dev/null -w "%{http_code} %{size_download}\n" \
+     http://<server>:8088/mirror/client_game_res/7.2_live/output_49008628_644b3d946e/client/Android/hardware_model_config.json
+   ```
+
+## Filling this folder again from the server
+
+Copy the mirror back from the container:
+
+```sh
+ssh root@<proxmox-host> "pct exec <ct> -- tar -C /opt/gc-mirror -cf - client_game_res client_design_data" |
+    tar -C server-mirror -xf -
+```

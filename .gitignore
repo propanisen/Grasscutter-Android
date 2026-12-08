@@ -1,0 +1,15 @@
+# Game APKs: download them yourself, never commit them.
+apk/
+*.apk
+*.xapk
+# Signing key and its password.
+keystore/
+*.jks
+# Build output and temporary files.
+out/
+work/
+*.class
+*.dex
+# The mirror's game files; only the README is tracked.
+server-mirror/*
+!server-mirror/README.md
