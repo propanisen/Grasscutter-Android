@@ -1,41 +1,31 @@
 #!/usr/bin/env bash
-# Builds the Grasscutter Android APK from the YuukiPS 7.2 clone APK.
+# Builds the second route: the official Genshin Impact 7.2.0 APK with LSPatch, our launcher
+# module (server, AnimeGamesProxy settings, language) and AnimeGamesProxy embedded.
 #
-# Only classes5.dex is replaced: it holds the patch classes the clone's game code calls
-# (com.yuuki.patch.*). Our classes ask for the Grasscutter server and send every HoYoverse
-# address there. The game code and the native key swap (libyuukiverifyfix.so) stay as they are.
+# Needs in apk/second-route/: xapk/ (the unpacked official XAPK), AnimeGamesProxy-release_4.6.apk
+# and lspatch-v1.2-492-release.jar. Output: out/second-route/ (base APK + re-signed splits).
 #
-# Usage: ./build.sh [input.apk] [output.apk]
+# Usage: ./build-second-route.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
-IN=${1:-apk/720GI_OS_Clone_V3.apk}
-OUT=${2:-out/Grasscutter-Android-7.2.0.apk}
 SDK=${ANDROID_HOME:-/home/linuxbrew/.linuxbrew/share/android-commandlinetools}
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 JAR=$(ls -d "$SDK"/platforms/android-*/android.jar | sort -V | tail -1)
 KS=keystore/grasscutter-android.jks
 KS_PASS_FILE=keystore/password.txt
+SR=apk
+MOD=module
+W=work
+OUT=out
 
-rm -rf work/build && mkdir -p work/build/classes work/build/dex work/build/test "$(dirname "$OUT")"
-
-echo "== compile"
-javac --release 17 -cp "$JAR" -d work/build/classes $(find patch/src -name '*.java')
-javac --release 17 -cp "$JAR:work/build/classes" -d work/build/test patch/test/*.java
-java -cp "$JAR:work/build/classes:work/build/test" com.yuuki.patch.UrlHookTest
-
-echo "== dex"
-"$BT/d8" --release --min-api 24 --lib "$JAR" --output work/build/dex \
-    $(find work/build/classes -name '*.class')
-
-echo "== repack"
-tools/replace_entry.sh "$IN" work/build/unsigned.apk classes5.dex work/build/dex/classes.dex
-unzip -p "$IN" resources.arsc > work/build/resources.in.arsc 2>/dev/null || true
-python3 -I tools/rename_label.py work/build/resources.in.arsc work/build/resources.arsc YuukiGI Grasscutter
-tools/replace_entry.sh work/build/unsigned.apk work/build/unsigned.apk resources.arsc work/build/resources.arsc store
-
-echo "== align"
-"$BT/zipalign" -P 16 -f 4 work/build/unsigned.apk work/build/aligned.apk
+if [ ! -f "$SR/xapk/com.miHoYo.GenshinImpact.apk" ]; then
+  XAPK=$(ls "$SR"/*.xapk 2>/dev/null | head -1 || true)
+  [ -n "$XAPK" ] || { echo "missing the official XAPK in $SR/"; exit 1; }
+  echo "== unpack $XAPK"
+  mkdir -p "$SR/xapk"
+  unzip -q -o "$XAPK" '*.apk' -d "$SR/xapk"
+fi
 
 if [ ! -f "$KS" ]; then
   echo "== new signing key $KS"
@@ -46,10 +36,47 @@ if [ ! -f "$KS" ]; then
       -storepass "$(cat "$KS_PASS_FILE")" -keypass "$(cat "$KS_PASS_FILE")"
 fi
 
-echo "== sign"
-"$BT/apksigner" sign --ks "$KS" --ks-key-alias grasscutter \
-    --ks-pass "file:$KS_PASS_FILE" \
-    --out "$OUT" work/build/aligned.apk
-"$BT/apksigner" verify "$OUT"
-rm -f work/build/unsigned.apk work/build/aligned.apk
-echo "Built $OUT"
+for f in "$SR/xapk/com.miHoYo.GenshinImpact.apk" "$SR/AnimeGamesProxy-release_4.6.apk" \
+         "$SR/lspatch-v1.2-492-release.jar" "$KS"; do
+  [ -f "$f" ] || { echo "missing $f"; exit 1; }
+done
+rm -rf "$W" && rm -f "$OUT"/*.apk && mkdir -p "$W/stubs" "$W/classes" "$W/test" "$W/dex" "$W/res" "$OUT"
+
+echo "== compile module"
+javac --release 17 -encoding UTF-8 -cp "$JAR" -d "$W/stubs" $(find "$MOD/stubs" -name '*.java')
+javac --release 17 -encoding UTF-8 -cp "$JAR:$W/stubs" -d "$W/classes" \
+    $(find "$MOD/src" -name '*.java')
+javac --release 17 -encoding UTF-8 -cp "$JAR:$W/classes" -d "$W/test" \
+    $(find "$MOD/test" -name '*.java')
+java -cp "$JAR:$W/classes:$W/test" org.grasscutter.launcher.LauncherTest
+
+echo "== dex (the Xposed API stubs stay out, LSPatch provides the real one)"
+"$BT/d8" --release --min-api 24 --lib "$JAR" --classpath "$W/stubs" --output "$W/dex" \
+    $(find "$W/classes" -name '*.class')
+
+echo "== module apk"
+"$BT/aapt2" compile --dir "$MOD/res" -o "$W/res/res.zip"
+"$BT/aapt2" link -I "$JAR" --manifest "$MOD/AndroidManifest.xml" -A "$MOD/assets" \
+    "$W/res/res.zip" -o "$W/module-unsigned.apk"
+(cd "$W/dex" && zip -q -0 ../module-unsigned.apk classes.dex)
+"$BT/zipalign" -P 16 -f 4 "$W/module-unsigned.apk" "$W/module-aligned.apk"
+"$BT/apksigner" sign --ks "$KS" --ks-key-alias grasscutter --ks-pass "file:$KS_PASS_FILE" \
+    --out "$W/grasscutter-launcher.apk" "$W/module-aligned.apk"
+
+echo "== LSPatch: official base APK + our module + AnimeGamesProxy"
+P=$(cat "$KS_PASS_FILE")
+java -jar "$SR/lspatch-v1.2-492-release.jar" \
+    -m "$W/grasscutter-launcher.apk" -m "$SR/AnimeGamesProxy-release_4.6.apk" \
+    --cleartext -l 2 -k "$KS" "$P" grasscutter "$P" -o "$W/lspatch" -f \
+    "$SR/xapk/com.miHoYo.GenshinImpact.apk"
+cp "$W"/lspatch/*.apk "$OUT/com.miHoYo.GenshinImpact.apk"
+
+echo "== re-sign the official splits with the same key"
+for s in "$SR"/xapk/config.*.apk "$SR"/xapk/AssetBundles.apk; do
+  [ -f "$s" ] || continue
+  "$BT/apksigner" sign --ks "$KS" --ks-key-alias grasscutter --ks-pass "file:$KS_PASS_FILE" \
+      --out "$OUT/$(basename "$s")" "$s"
+done
+rm -f "$OUT"/*.idsig
+ls -la "$OUT"
+echo "Install: adb install-multiple -r $OUT/*.apk"

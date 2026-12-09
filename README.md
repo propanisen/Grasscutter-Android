@@ -1,181 +1,130 @@
 # Grasscutter Android 7.2.0
 
-An Android client for a Grasscutter 7.2.0 server.
+Play on a Grasscutter 7.2.0 server with the official Genshin Impact 7.2.0 app for Android.
 
-- At start it asks for the server address and port and checks that the server is online.
-- Then it sends every HoYoverse address to that server, as the PC patch does: login, dispatch, telemetry, log upload and web pages.
-- Downloads come from the server's `/mirror`.
+The build takes the official APK and builds two modules into it with
+[LSPatch](https://github.com/JingMatrix/LSPatch). The phone needs no root.
 
-This repository holds only our own code and the guide. It contains no APK and no game files: the APK is a modified copy of the game, so build it yourself from an APK you downloaded yourself.
+- **AnimeGamesProxy** sends the game to your server.
+- **Our launcher module** shows a window before the game starts:
+  - server address and port, with an online check
+  - every AnimeGamesProxy setting
+  - 15 languages
 
-**Status** (tested 2026-12-08 on an Android phone):
+This repository holds only our own code and the guide. It contains no APK and no game files: download the official APK yourself and build from it.
+
+**Status** (tested 2026-12-09 on an Android phone):
 
 | Part | State |
 | --- | --- |
-| Server dialog at every start, server check | ✅ |
-| All HoYoverse addresses go to the chosen server | ✅ |
-| Login with a Grasscutter account | ✅ |
-| Game download (≈ 54 GB with one voice language) from the server's mirror | ✅ Runs at LAN speed. |
+| Launcher window before the game, server check | ✅ |
+| AnimeGamesProxy settings in the window, saved for the next start | ✅ |
+| Window languages | ✅ German and French tested; the other 13 are translated but not checked on the phone. |
+| Game restarts by itself after the settings changed | ✅ |
+| Login with a Grasscutter account | ✅ ⚠️ The server cannot check the password of Android logins yet: anyone who knows an account name can sign in with it. |
+| Game download from the server's mirror | ✅ Runs at LAN speed. |
 | Playing | ✅ |
-| Second route without the clone (official APK + LSPatch + AnimeGamesProxy) | ❔ Not tested yet, see [below](#second-route-official-apk--lspatch--animegamesproxy). |
 
 ## What you need
 
 | What | Where from |
 | --- | --- |
-| `720GI_OS_Clone_V3.apk`, the YuukiPS 7.2 clone | Download it yourself from YuukiPS. Put it into `apk/`. |
-| A Grasscutter 7.2.0 server with Android support | [propanisen/Grasscutter](https://github.com/propanisen/Grasscutter). The Android region file (`OSRELAndroid7.2.0.json`) is already part of it; you do not download it separately. |
-| The download mirror on the server | Optional, but without it the phone downloads the 78 GB from the official server. See [tools/android-mirror-7.2.0](https://github.com/propanisen/Grasscutter/tree/main/tools/android-mirror-7.2.0). |
-| JDK 17+, Android `build-tools` and `platforms;android-35`, `zip` | See [Building](#building). |
+| Official Genshin Impact 7.2.0 (XAPK, 727 MB) | [APKPure, version 7.2.0](https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.2.0_48751704_49008628). Put the `.xapk` file into `apk/`. |
+| AnimeGamesProxy 4.6 | [Xuoos/AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy/releases): `AnimeGamesProxy-release_4.6.apk` into `apk/`. Only builds are published, no source code. |
+| LSPatch 1.2 (jar) | [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch/releases): `lspatch-v1.2-492-release.jar` into `apk/`. GPL-3.0. |
+| A Grasscutter 7.2.0 server with Android support | [propanisen/Grasscutter](https://github.com/propanisen/Grasscutter). The Android region file (`OSRELAndroid7.2.0.json`) is already part of it. |
+| The download mirror on the server | Optional. Without it the phone downloads the 78 GB from the official server. See [tools/android-mirror-7.2.0](https://github.com/propanisen/Grasscutter/tree/main/tools/android-mirror-7.2.0). |
+| JDK 17+, Android `build-tools` and a `platforms;android-*`, `zip`, `unzip`, `adb` | See [Building](#building). |
 
-### Checking your copy of the clone
+### What is an XAPK?
 
-The build is tested with exactly this file. If you get the clone from somewhere other than
-YuukiPS, compare it before building:
+An XAPK is a zip file with several APKs inside. The game is split into three:
 
-```sh
-sha256sum apk/720GI_OS_Clone_V3.apk
-# 7ab033a7cd7d84df7a6efa84c716f165f7aaf3d57af5d679f63a16fdbad00506  (736 595 553 bytes)
-```
+- `com.miHoYo.GenshinImpact.apk`, the app itself
+- `AssetBundles.apk`, the game data that comes with the app
+- `config.arm64_v8a.apk`, the native libraries for 64-bit ARM phones
 
-Keep your copy. If YuukiPS stops offering it, this build has no other input.
+All three must be installed together, so a single `adb install` is not enough. Use `adb install-multiple`, as shown below. `build.sh` unpacks the XAPK by itself.
 
-### Why not the official APK?
-
-The official app cannot talk to a private server, even with all addresses redirected:
-
-- It checks that every dispatch answer is signed with HoYoverse's key, and it encrypts the login
-  for HoYoverse's key. A private server has neither key.
-- Changing that means patching the protected game code, which the clone already does and this
-  repository does not.
-
-The PC client has the same limit; there it is solved by a client patch.
-
-The route below uses the official APK with a patch module made by someone else.
-
-## Second route: official APK + LSPatch + AnimeGamesProxy
-
-**Status:** ❔ Not tested with this server yet. Use it if the YuukiPS clone is no longer available;
-please report whether it works.
-
-The official APK is easy to get; the YuukiPS clone is not. This route needs neither the clone nor
-`build.sh`:
-
-| What | Where from |
-| --- | --- |
-| Official Genshin Impact 7.2.0 (XAPK, 727 MB) | [APKPure, older versions](https://apkpure.com/genshin-impact/com.miHoYo.GenshinImpact/versions): pick **7.2.0** |
-| LSPatch, builds a module into an APK without root | [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch/releases) (GPL-3.0) |
-| AnimeGamesProxy, the module | [Xuoos/AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy/releases). It redirects the game to a private server and, according to its README, swaps the RSA keys for Genshin 3.1 and later. Only builds are published, no source code. |
-
-Check the XAPK:
+Check your download:
 
 ```sh
-sha256sum "Genshin+Impact_7.2.0_48751704_49008628_APKPure.xapk"
+sha256sum "apk/Genshin+Impact_7.2.0_48751704_49008628_APKPure.xapk"
 # c726da0ea269508e74f5a8d365533368c22e732d811f158561a090db9b8f3b0e  (727 151 703 bytes)
 ```
-
-Steps:
-
-1. Unpack the XAPK; it is a zip file. It holds three APKs: `com.miHoYo.GenshinImpact.apk`,
-   `AssetBundles.apk` and `config.arm64_v8a.apk`.
-2. Install the LSPatch manager on the phone and copy the three APKs over.
-3. In LSPatch, patch the three APKs together, in **integrated** mode, with the AnimeGamesProxy
-   APK as embedded module. Install the result. An installed official Genshin has to be
-   uninstalled first, because the signature differs.
-4. Start the game. The module asks for the server: enter `http://<server>:8088`.
-5. The download then comes from the server's mirror, as with the clone: the server's region file
-   tells the game where to download.
-
-Whether the module's RSA keys match this server's keys is the open question. If the login fails
-with "RSA decryption failed" in the server log, they do not.
-
-## Contents
-
-| Path | What it is |
-| --- | --- |
-| `apk/` | Put `720GI_OS_Clone_V3.apk` here. Not in the repository. |
-| `patch/src/com/yuuki/patch/` | Our patch code. It replaces the clone's `classes5.dex`. |
-| `patch/test/UrlHookTest.java` | Checks the address rules. `build.sh` runs it. |
-| `build.sh`, `tools/replace_entry.sh` | Build the APK. |
-| `keystore/` | Signing key, made by the first build. Not in the repository. **Keep it:** an update signed with another key cannot be installed over the app. |
-| `server-mirror/` | Place for a local copy of the server's download mirror (about 78 GB). Only its `README.md` is in the repository; it says what goes where on a new container. |
-| `out/` | The built APK. Not in the repository. |
-| `work/` | Temporary files. They can be deleted. |
-
-## How it works
-
-The clone APK by YuukiPS is the game with a few calls into its own classes `com.yuuki.patch.*`:
-
-| Called from | Call |
-| --- | --- |
-| `ComboApplication.attachBaseContext` (app start) | `Loader.init(Context)` |
-| okhttp (both copies), the account web view, `UnityWebRequest.runSafe` | `UrlHook.rewrite(String)` |
-| `SdkActivity.onCreate` (login screen) | `ModeShow(Activity)`, `ModeDialog.show(Activity)` |
-
-These classes live alone in `classes5.dex`. In the clone, they send everything to YuukiPS servers through a fixed host list.
-
-Our `classes5.dex` keeps the same class and method names, so the game code stays untouched, but works differently:
-
-- **Server dialog.** On the first screen it asks for:
-  - the address, e.g. `192.168.178.30`
-  - the HTTP port, default `8088`
-  - HTTPS, off by default
-
-  It then asks the server's `/status/server` and shows the version and players online. If the server does not answer, the dialog stays open with the error. The values are saved and filled in at the next start.
-- **Waiting for the server.** Requests the game makes in the background wait until the server is confirmed. Nothing goes to the official servers in between.
-- **Address rules.** Every host under these domains goes to the chosen server, with the path kept:
-  - `yuanshen.com`
-  - `hoyoverse.com`
-  - `mihoyo.com`
-  - `hoyolab.com`
-  - `mihoyocloud.com`
-
-  Download hosts (`autopatch…`, `…download…`) go to `<server>/mirror/…`.
-- **Key swap.** `libyuukiverifyfix.so` from the clone stays. It swaps the official RSA key for the standard Grasscutter key, and it skips this only if `gios_patch.conf` says `official`. The patch therefore writes `mode=private` there.
-- **Log.** `Android/data/com.yuuki.gios/files/gc_patch.log` lists every rewritten address.
-- **Name.** The app is called "Grasscutter". The build renames the label "YuukiGI" in `resources.arsc` with `tools/rename_label.py`, which keeps the file stored uncompressed, as Android requires.
-
-**Not covered:** addresses the game opens from native code without going through these Java calls. The clone has the same limit.
 
 ## Building
 
 You need:
 - a JDK (17 or newer)
-- the Android command-line tools with `build-tools` and `platforms;android-35`:
+- the Android command-line tools with `build-tools` and a platform:
 
   ```sh
   sdkmanager "build-tools;36.0.0" "platforms;android-35"
   ```
-- `zip`
+
+  Set `ANDROID_HOME` if the SDK is not in the default place.
+- `zip` and `unzip`
 
 Then:
 
 ```sh
-./build.sh                       # apk/720GI_OS_Clone_V3.apk -> out/Grasscutter-Android-7.2.0.apk
-./build.sh in.apk out.apk        # other input or output
+./build.sh
 ```
 
 What the build does:
-1. Compiles the patch.
-2. Runs the address checks.
-3. Turns the classes into `classes5.dex`.
-4. Replaces that entry and the renamed `resources.arsc` in a copy of the input APK. All other entries are copied byte for byte: the clone's `resources.arsc` has a wrong CRC field, which Android ignores.
-5. Aligns the APK and signs it.
+1. Unpacks the XAPK to `apk/xapk/`, if that is not done yet.
+2. Compiles the launcher module and runs its checks.
+3. Builds the module APK and signs it.
+4. Runs LSPatch on the base APK with both modules embedded.
+5. Signs the two other APKs with the same key and puts all three into `out/`.
 
-The first build makes a new signing key in `keystore/`. The app's signature then differs from the clone's: uninstall the clone before installing this APK.
+The first build makes a new signing key in `keystore/`. **Keep it:** an update signed with another key cannot be installed over the app.
 
 ## Installing
 
-- **Phone:** copy the APK over and open it, or use `adb install out/Grasscutter-Android-7.2.0.apk`.
-- **Waydroid:**
+Uninstall an official Genshin Impact first: the signature differs. Then:
 
-  ```sh
-  waydroid app install out/Grasscutter-Android-7.2.0.apk
-  ```
+```sh
+adb install-multiple -r out/*.apk
+```
 
-  Waydroid needs the ARM translation libndk; the game hangs with libhoudini.
+## First start
 
-The package name stays `com.yuuki.gios`, so the app can be installed next to the official game.
+1. Start the game. Our window appears.
+2. Enter the server address (e.g. `192.168.178.30`) and the HTTP port (default `8088`). Tick HTTPS only if your server uses it.
+3. The AnimeGamesProxy settings are already set to the recommended values, marked with ★. Leave them unless you know why to change them.
+4. Tap **Start game**. The window checks the server and shows the version and the number of players online.
+   - If the server does not answer, the window stays open with the error.
+   - If the settings changed, the game restarts once by itself, because AnimeGamesProxy reads them only at start.
+5. The game downloads its data from the server's mirror, then shows the login. Sign in with your Grasscutter account.
+   No account yet? Open `http://<server>:8088/account` in a browser to create one or to change its password. No server console needed.
+
+Your entries are saved and filled in at the next start.
+
+## Contents
+
+| Path | What it is |
+| --- | --- |
+| `apk/` | Put the XAPK, AnimeGamesProxy and LSPatch here. Not in the repository. |
+| `module/src/org/grasscutter/launcher/` | The launcher module. |
+| `module/test/` | Checks for the texts and the settings. `build.sh` runs them. |
+| `module/stubs/` | The two Xposed API types the module compiles against. LSPatch brings the real ones. |
+| `build.sh` | Builds the APKs. |
+| `keystore/` | Signing key, made by the first build. Not in the repository. |
+| `server-mirror/` | Place for a local copy of the server's download mirror (about 78 GB). Only its `README.md` is in the repository. |
+| `out/` | The built APKs. Not in the repository. |
+| `work/` | Temporary files. They can be deleted. |
+
+## How the launcher module works
+
+The module is a normal Xposed module that LSPatch embeds next to AnimeGamesProxy.
+
+- **When the game starts**, it waits for the first screen and shows its window over it.
+- **Settings.** AnimeGamesProxy keeps its settings in the game's `ModuleConfig` preferences. The window reads them, shows them and writes them back when you tap Start game. The server, the address and port, and the language are kept in the module's own preferences.
+- **Recommended values.** On a new install all AnimeGamesProxy settings are set to the recommended values. Only the server address and port stay empty.
+- **Restart.** If a setting changed, the module starts the game again and skips its window once.
+- **AnimeGamesProxy's own start box.** AnimeGamesProxy shows a small "Settings" box at every start. The module hides it, because all of its settings are in our window.
 
 ## What the server needs
 
@@ -185,10 +134,6 @@ The package name stays `com.yuuki.gios`, so the app can be installed next to the
 
 ## Credits
 
-- [YuukiPS](https://github.com/YuukiPS): the 7.2 clone APK this build starts from. Its game-side
-  hooks, the call names in `com.yuuki.patch.*` and `libyuukiverifyfix.so` are their work; this
-  repository only replaces the Java part behind those calls. Get the clone from YuukiPS
-  yourself: it is not part of this repository.
 - [Grasscutter](https://github.com/Grasscutters/Grasscutter): the server.
-- [Xuoos/AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy) and
-  [LSPatch](https://github.com/JingMatrix/LSPatch): the second route. Not part of this repository.
+- [Xuoos/AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy): sends the game to the server. Not part of this repository.
+- [LSPatch](https://github.com/JingMatrix/LSPatch): builds the modules into the APK. Not part of this repository.
