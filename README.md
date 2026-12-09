@@ -15,9 +15,10 @@ the screenshot shows the German one.
 | --- | --- |
 | Launcher window before the game, server check | ✅ |
 | Proxy settings in the window, saved for the next start | ✅ |
-| Window languages | ✅ German and French tested; the other 13 are translated but not checked on a phone. |
+| Window languages | ✅ German, English and French tested; the other 13 are translated but not checked on a phone. |
 | The game restarts by itself after the settings changed | ✅ |
 | Login with a Grasscutter account | ✅ ⚠️ The server cannot check the password of Android logins yet: anyone who knows an account name can sign in with it. |
+| Register now / Forgot password in the login window open the server's account page | ✅ Creating an account there was not tried yet. |
 | Game download from the server's mirror | ✅ Runs at LAN speed. |
 | Playing | ✅ |
 | Building with `java Build.java` on Linux | ✅ |
@@ -113,7 +114,8 @@ and you would have to uninstall it and download the game data again.
 **No account yet?** Tap **Register now** in the login window. It opens the server's account page
 in the game, where you create an account. **Forgot password** opens the same page to change the
 password. No server console needed. The page also works in any browser at
-`http://<server>:8088/account`.
+`http://<server>:8088/account`. It is in the same 15 languages as the launcher window and follows
+the phone's language. A forgotten password can only be reset by the server owner.
 
 At the next start the window remembers your server. Tap **Start game** to go on.
 
