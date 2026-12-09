@@ -110,8 +110,10 @@ and you would have to uninstall it and download the game data again.
    - On the first start the game restarts once by itself to load the new settings.
 5. The game downloads its data, then shows the login. Sign in with your Grasscutter account.
 
-**No account yet?** Open `http://<server>:8088/account` in a browser on your phone or PC. There you
-create an account or change its password.
+**No account yet?** Tap **Register now** in the login window. It opens the server's account page
+in the game, where you create an account. **Forgot password** opens the same page to change the
+password. No server console needed. The page also works in any browser at
+`http://<server>:8088/account`.
 
 At the next start the window remembers your server. Tap **Start game** to go on.
 
