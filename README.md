@@ -17,6 +17,7 @@ This repository holds only our own code and the guide. It contains no APK and no
 | Login with a Grasscutter account | ✅ |
 | Game download (≈ 54 GB with one voice language) from the server's mirror | ✅ Runs at LAN speed. |
 | Playing | ✅ |
+| Second route without the clone (official APK + LSPatch + AnimeGamesProxy) | ❔ Not tested yet, see [below](#second-route-official-apk--lspatch--animegamesproxy). |
 
 ## What you need
 
@@ -49,6 +50,44 @@ The official app cannot talk to a private server, even with all addresses redire
   repository does not.
 
 The PC client has the same limit; there it is solved by a client patch.
+
+The route below uses the official APK with a patch module made by someone else.
+
+## Second route: official APK + LSPatch + AnimeGamesProxy
+
+**Status:** ❔ Not tested with this server yet. Use it if the YuukiPS clone is no longer available;
+please report whether it works.
+
+The official APK is easy to get; the YuukiPS clone is not. This route needs neither the clone nor
+`build.sh`:
+
+| What | Where from |
+| --- | --- |
+| Official Genshin Impact 7.2.0 (XAPK, 727 MB) | [APKPure, older versions](https://apkpure.com/genshin-impact/com.miHoYo.GenshinImpact/versions): pick **7.2.0** |
+| LSPatch, builds a module into an APK without root | [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch/releases) (GPL-3.0) |
+| AnimeGamesProxy, the module | [Xuoos/AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy/releases). It redirects the game to a private server and, according to its README, swaps the RSA keys for Genshin 3.1 and later. Only builds are published, no source code. |
+
+Check the XAPK:
+
+```sh
+sha256sum "Genshin+Impact_7.2.0_48751704_49008628_APKPure.xapk"
+# c726da0ea269508e74f5a8d365533368c22e732d811f158561a090db9b8f3b0e  (727 151 703 bytes)
+```
+
+Steps:
+
+1. Unpack the XAPK; it is a zip file. It holds three APKs: `com.miHoYo.GenshinImpact.apk`,
+   `AssetBundles.apk` and `config.arm64_v8a.apk`.
+2. Install the LSPatch manager on the phone and copy the three APKs over.
+3. In LSPatch, patch the three APKs together, in **integrated** mode, with the AnimeGamesProxy
+   APK as embedded module. Install the result. An installed official Genshin has to be
+   uninstalled first, because the signature differs.
+4. Start the game. The module asks for the server: enter `http://<server>:8088`.
+5. The download then comes from the server's mirror, as with the clone: the server's region file
+   tells the game where to download.
+
+Whether the module's RSA keys match this server's keys is the open question. If the login fails
+with "RSA decryption failed" in the server log, they do not.
 
 ## Contents
 
@@ -151,3 +190,5 @@ The package name stays `com.yuuki.gios`, so the app can be installed next to the
   repository only replaces the Java part behind those calls. Get the clone from YuukiPS
   yourself: it is not part of this repository.
 - [Grasscutter](https://github.com/Grasscutters/Grasscutter): the server.
+- [Xuoos/AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy) and
+  [LSPatch](https://github.com/JingMatrix/LSPatch): the second route. Not part of this repository.
