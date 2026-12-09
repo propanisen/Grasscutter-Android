@@ -103,6 +103,7 @@ final class LauncherDialog {
             return true;
         } catch (Throwable t) {
             current = null;
+            LoginHold.release();
             Log.e(Launcher.TAG, "window failed on " + activity.getClass().getName(), t);
             return false;
         }
@@ -391,6 +392,7 @@ final class LauncherDialog {
                                 .show();
                         main.postDelayed(() -> Launcher.restart(activity), 800);
                     } else {
+                        LoginHold.release();
                         Toast.makeText(activity, Texts.format(Texts.ONLINE, result[0],
                                 parse(result[1], 0)), Toast.LENGTH_LONG).show();
                     }

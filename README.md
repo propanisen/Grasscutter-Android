@@ -14,6 +14,7 @@ the screenshot shows the German one.
 | Part | State |
 | --- | --- |
 | Launcher window before the game, server check | ✅ |
+| The game's login waits until Start game is tapped | ✅ Tested 2026-12-10; sign-in works after it. |
 | Proxy settings in the window, saved for the next start | ✅ |
 | Window languages | ✅ German, English and French tested; the other 13 are translated but not checked on a phone. |
 | The game restarts by itself after the settings changed | ✅ |
@@ -137,6 +138,10 @@ The module (`module/`) is an Xposed module. LSPatch builds it into the game next
 AnimeGamesProxy.
 
 - **When the game starts**, the module shows its window over the first screen.
+- **Login waits.** The game keeps loading behind the window and asks for its login screen after
+  a few seconds. The module holds that screen back and opens it once you tap Start game, so the
+  login never appears on top of the window. This is the module's only hook (on Android's
+  `Instrumentation.execStartActivity`, for the account SDK's screens only).
 - **Settings.** AnimeGamesProxy keeps its settings in the game's `ModuleConfig` preferences. The
   window reads them, shows them and writes them back when you tap Start game. The server address,
   the port and the language are kept in the module's own preferences.

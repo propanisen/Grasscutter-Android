@@ -6,8 +6,8 @@ import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 /**
- * Module entry, called by LSPatch inside the game process. It hooks nothing: it only waits for
- * the first game screen and shows our window there.
+ * Module entry, called by LSPatch inside the game process. It waits for the first game screen
+ * and shows our window there; its only hook holds the login screen until Start (LoginHold).
  */
 public final class Entry implements IXposedHookLoadPackage {
     static final String GAME = "com.miHoYo.GenshinImpact";

@@ -37,6 +37,7 @@ final class Launcher {
             Log.i(TAG, "restarted with new settings, window skipped once");
             return;
         }
+        LoginHold.install();
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityResumed(Activity activity) {
