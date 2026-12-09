@@ -27,6 +27,22 @@ if [ ! -f "$SR/xapk/com.miHoYo.GenshinImpact.apk" ]; then
   unzip -q -o "$XAPK" '*.apk' -d "$SR/xapk"
 fi
 
+# Downloads $2 to $1 unless it is there, then checks its SHA-256 against $3.
+fetch() {
+  if [ ! -f "$1" ]; then
+    echo "== download $(basename "$1")"
+    curl -fL --retry 3 -o "$1.part" "$2"
+    mv "$1.part" "$1"
+  fi
+  echo "$3  $1" | sha256sum -c --quiet - || { echo "$1 is not the tested file"; exit 1; }
+}
+fetch "$SR/AnimeGamesProxy-release_4.6.apk" \
+  https://github.com/Xuoos/AnimeGamesProxy/releases/download/4.6/AnimeGamesProxy-release_4.6.apk \
+  7d275ba78ecbf1e0a3eac924407ae948e70e9bce93ea2d0df4a3719e4549d040
+fetch "$SR/lspatch-v1.2-492-release.jar" \
+  https://github.com/JingMatrix/LSPatch/releases/download/canary-492/lspatch-v1.2-492-release.jar \
+  576e6ef5a9023b0ab585ef1427a10fd12c15dbb89e1483a6234e821d9163cb41
+
 if [ ! -f "$KS" ]; then
   echo "== new signing key $KS"
   mkdir -p keystore

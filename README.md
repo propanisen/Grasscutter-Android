@@ -30,11 +30,10 @@ This repository holds only our own code and the guide. It contains no APK and no
 | What | Where from |
 | --- | --- |
 | Official Genshin Impact 7.2.0 (XAPK, 727 MB) | [APKPure, version 7.2.0](https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.2.0_48751704_49008628). Put the `.xapk` file into `apk/`. |
-| AnimeGamesProxy 4.6 | [Xuoos/AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy/releases): `AnimeGamesProxy-release_4.6.apk` into `apk/`. Only builds are published, no source code. |
-| LSPatch 1.2 (jar) | [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch/releases): `lspatch-v1.2-492-release.jar` into `apk/`. GPL-3.0. |
+| AnimeGamesProxy 4.6 and LSPatch 1.2 | Nothing to do: `build.sh` downloads them from their GitHub releases ([Xuoos/AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy/releases), [JingMatrix/LSPatch](https://github.com/JingMatrix/LSPatch/releases)) and checks that they are the tested files. |
 | A Grasscutter 7.2.0 server with Android support | [propanisen/Grasscutter](https://github.com/propanisen/Grasscutter). The Android region file (`OSRELAndroid7.2.0.json`) is already part of it. |
 | The download mirror on the server | Optional. Without it the phone downloads the 78 GB from the official server. See [tools/android-mirror-7.2.0](https://github.com/propanisen/Grasscutter/tree/main/tools/android-mirror-7.2.0). |
-| JDK 17+, Android `build-tools` and a `platforms;android-*`, `zip`, `unzip`, `adb` | See [Building](#building). |
+| JDK 17+, Android `build-tools` and a `platforms;android-*`, `zip`, `unzip`, `curl`, `adb` | See [Building](#building). |
 
 ### What is an XAPK?
 
@@ -64,7 +63,7 @@ You need:
   ```
 
   Set `ANDROID_HOME` if the SDK is not in the default place.
-- `zip` and `unzip`
+- `zip`, `unzip` and `curl`
 
 Then:
 
@@ -73,7 +72,8 @@ Then:
 ```
 
 What the build does:
-1. Unpacks the XAPK to `apk/xapk/`, if that is not done yet.
+1. Unpacks the XAPK to `apk/xapk/` and downloads AnimeGamesProxy and LSPatch into `apk/`, if
+   that is not done yet.
 2. Compiles the launcher module and runs its checks.
 3. Builds the module APK and signs it.
 4. Runs LSPatch on the base APK with both modules embedded.
@@ -106,7 +106,7 @@ Your entries are saved and filled in at the next start.
 
 | Path | What it is |
 | --- | --- |
-| `apk/` | Put the XAPK, AnimeGamesProxy and LSPatch here. Not in the repository. |
+| `apk/` | Put the XAPK here. AnimeGamesProxy and LSPatch are downloaded here. Not in the repository. |
 | `module/src/org/grasscutter/launcher/` | The launcher module. |
 | `module/test/` | Checks for the texts and the settings. `build.sh` runs them. |
 | `module/stubs/` | The two Xposed API types the module compiles against. LSPatch brings the real ones. |
