@@ -1,9 +1,9 @@
 # server-mirror: what goes onto the server, and where
 
-This folder holds a 1:1 copy of the download mirror on the server: `/opt/gc-mirror` in the Grasscutter container. Only this README is in the repository; the files themselves stay local.
+This folder holds a 1:1 copy of the download mirror on the server (the folder `server.http.mirrorPath` points to, e.g. `/opt/gc-mirror`). Only this README is in the repository; the files themselves stay local.
 
 - It holds everything Android clients download from the server: about 78 GB, with all four voice languages.
-- To set up a new container, upload this folder's content to the same place there.
+- To set up a new server, copy this folder's content into its mirror folder.
 - The README itself is not uploaded.
 
 ## Contents
@@ -37,39 +37,52 @@ xxHash64 of the file.
 
 The game data folders are the paths the 7.2 client asked for on the first phone test (2026-12-08). `0000000000` is our own suffix from the region file.
 
-## Uploading to a new container
+## Copying it to a new server
 
-1. **Add the mirror volume.** On the Proxmox host, add a 100 GB volume to the container. It is mounted right away and left out of backups:
+Any server that runs Grasscutter works: Linux or Windows, a normal PC, a VM or a container.
 
-   ```sh
-   pct set <ct> -mp0 local-lvm:100,mp=/opt/gc-mirror,backup=0
-   ```
+1. **Make the mirror folder** with at least 100 GB free, e.g. `/opt/gc-mirror` (Linux) or
+   `D:\gc-mirror` (Windows).
+   - On Proxmox, a volume for a container is mounted right away and left out of backups:
+     `pct set <ct> -mp0 local-lvm:100,mp=/opt/gc-mirror,backup=0`
 
-2. **Copy this folder's content.** Run this on the PC, from the `Grasscutter-Android` folder. It sends about 78 GB, roughly 15–30 minutes on a home network:
+2. **Copy this folder's content** (about 78 GB, roughly 15–30 minutes on a home network)
+   into the mirror folder. The `README.md` is not needed there.
+   - Linux server, from this PC over SSH:
 
-   ```sh
-   tar -C server-mirror --exclude=README.md -cf - . |
-       ssh root@<proxmox-host> "pct exec <ct> -- tar -C /opt/gc-mirror -xf -"
-   ```
+     ```sh
+     tar -C server-mirror --exclude=README.md -cf - . |
+         ssh <user>@<server> "tar -C /opt/gc-mirror -xf -"
+     ```
 
-3. **Point Grasscutter at the mirror.** In the container's `config.json`, set this under `server.http`, then restart Grasscutter:
+   - Proxmox container: the same, with `ssh root@<proxmox-host> "pct exec <ct> -- tar -C /opt/gc-mirror -xf -"`
+     on the right side.
+   - Windows server: copy the folders `client_game_res` and `client_design_data` with the
+     Explorer, a network share or a USB disk.
+
+3. **Point Grasscutter at the mirror.** In `config.json`, set this under `server.http`, then
+   restart Grasscutter:
 
    ```json
    "mirrorPath": "/opt/gc-mirror"
    ```
 
-4. **Check it.** This must answer `200 2624`:
+   On Windows, e.g. `"D:/gc-mirror"`.
 
-   ```sh
-   curl -s -o /dev/null -w "%{http_code} %{size_download}\n" \
-     http://<server>:8088/mirror/client_game_res/7.2_live/output_49008628_644b3d946e/client/Android/hardware_model_config.json
+4. **Check it.** Open this address in a browser. It must show a short JSON text
+   (2624 bytes), not an empty page:
+
+   ```text
+   http://<server>:8088/mirror/client_game_res/7.2_live/output_49008628_644b3d946e/client/Android/hardware_model_config.json
    ```
 
 ## Filling this folder again from the server
 
-Copy the mirror back from the container:
+Copy the mirror back, e.g. from a Linux server:
 
 ```sh
-ssh root@<proxmox-host> "pct exec <ct> -- tar -C /opt/gc-mirror -cf - client_game_res client_design_data" |
+ssh <user>@<server> "tar -C /opt/gc-mirror -cf - client_game_res client_design_data" |
     tar -C server-mirror -xf -
 ```
+
+Tested so far only with a Linux server (a Debian container on Proxmox).

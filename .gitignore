@@ -1,6 +1,8 @@
 # Game APKs: download them yourself, never commit them.
 apk/
 *.apk
+# The built launcher module is part of the repository.
+!module/grasscutter-launcher.apk
 *.xapk
 # Signing key and its password.
 keystore/
