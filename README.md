@@ -117,7 +117,7 @@ in the game, where you create an account. **Forgot password** opens the same pag
 password. No server console needed. The page also works in any browser at
 `http://<server>:8088/account`. It is in the same 15 languages as the launcher window and follows
 the phone's language. A forgotten password can only be reset by the server owner. On PC,
-[GCLauncher](https://github.com/propanisen/GCLauncher) 0.5.0 or newer opens the same page from
+[GCLauncher](https://github.com/propanisen/GCLauncher) 0.5.1 or newer opens the same page from
 the login window.
 
 At the next start the window remembers your server. Tap **Start game** to go on.
