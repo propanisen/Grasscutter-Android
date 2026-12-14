@@ -11,6 +11,9 @@ import java.util.Map;
  * data folder; we find the file by its content, so we do not depend on its name.
  */
 final class AgpPrefs {
+    /** The name AGP 4.6 uses; needed on a fresh install, where AGP has not written it yet. */
+    static final String DEFAULT = "ModuleConfig";
+
     private AgpPrefs() {}
 
     /** The preferences file name (without .xml) that holds AGP's settings, or null. */

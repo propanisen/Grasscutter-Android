@@ -6,18 +6,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.Process;
 import android.util.Log;
 import java.util.Locale;
 
-/** Shows our window on the first game screen and restarts the game when settings changed. */
+/** Shows our window on the first screen and restarts the game when settings changed. */
 final class Launcher {
     static final String TAG = "GCLauncher";
     private static final String PREFS = "gc_launcher";
     private static Application app;
     private static boolean shown;
+    private static Boolean skips;
 
     private Launcher() {}
 
@@ -31,7 +30,7 @@ final class Launcher {
         Texts.set(own.contains("lang") ? own.getInt("lang", 0)
                 : Texts.forLocale(Locale.getDefault()));
         AgpWindow.watch();
-        if (own.getBoolean("skipOnce", false)) {
+        if (skipsWindow()) {
             // This start is our own restart after saving; the player already confirmed.
             own.edit().remove("skipOnce").commit();
             Log.i(TAG, "restarted with new settings, window skipped once");
@@ -73,6 +72,17 @@ final class Launcher {
         shown = LauncherDialog.show(activity) || shown;
     }
 
+    /** Whether this start is our own restart after saving. Asked before and after start(). */
+    static boolean skipsWindow() {
+        if (skips == null) {
+            Application a = app != null ? app : application();
+            if (a == null) return false;
+            skips = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getBoolean("skipOnce", false);
+        }
+        return skips;
+    }
+
     static SharedPreferences prefs() {
         return app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
@@ -84,16 +94,21 @@ final class Launcher {
     /** Starts the game again so AnimeGamesProxy reads the new settings at its start. */
     static void restart(Activity activity) {
         prefs().edit().putBoolean("skipOnce", true).commit();
+        openGame(activity);
+        // At once, on the main thread: Android waits for this process to pause its old screen
+        // before it creates the new one. Any later and the new screen dies with the process.
+        Process.killProcess(Process.myPid());
+        System.exit(0);
+    }
+
+    /** Opens the app's first screen in a fresh task. */
+    static void openGame(Activity activity) {
         Intent launch = activity.getPackageManager().getLaunchIntentForPackage(
                 activity.getPackageName());
         if (launch != null) {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             activity.startActivity(launch);
         }
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            Process.killProcess(Process.myPid());
-            System.exit(0);
-        }, 600);
     }
 
     private static Application application() {

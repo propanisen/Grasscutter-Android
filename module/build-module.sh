@@ -30,7 +30,7 @@ javac --release 17 -encoding UTF-8 -cp "$JAR:$W/stubs" -d "$W/classes" \
     $(find "$MOD/src" -name '*.java')
 javac --release 17 -encoding UTF-8 -cp "$JAR:$W/classes" -d "$W/test" \
     $(find "$MOD/test" -name '*.java')
-java -cp "$JAR:$W/classes:$W/test" org.grasscutter.launcher.LauncherTest
+java -cp "$JAR:$W/stubs:$W/classes:$W/test" org.grasscutter.launcher.LauncherTest
 
 echo "== dex (the Xposed API stubs stay out, LSPatch provides the real one)"
 "$BT/d8" --release --min-api 24 --lib "$JAR" --classpath "$W/stubs" --output "$W/dex" \

@@ -22,6 +22,10 @@ public final class LauncherTest {
         Set<String> hosts = LauncherDialog.lines(" a.com\n\nb.com , c.com\r\n");
         expect(String.join("|", hosts), "a.com|b.com|c.com");
         expect(String.valueOf(Options.SWITCHES.length), "17");
+        expect(OwnId.original(Entry.OURS), Entry.GAME);
+        expect(OwnId.original(Entry.OURS + ":string/a"), Entry.GAME + ":string/a");
+        expect(OwnId.original("android"), "android");
+        expect(String.valueOf(Entry.OURS.length()), String.valueOf(Entry.GAME.length()));
         System.out.println("LauncherTest OK");
     }
 

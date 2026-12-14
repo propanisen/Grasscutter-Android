@@ -6,16 +6,21 @@ The phone needs no root.
 
 ![The launcher window before the game starts](docs/launcher.png)
 
-Before the game starts, a window asks for your server and checks that it is online. All proxy
-settings are there too, already set to the recommended values (★). The window speaks 15 languages;
-the screenshot shows the German one.
+The app is called **Grasscutter 7.2.0** and has its own app ID, so it is a separate app from the
+official game.
 
-**Status** (tested 2026-12-09 on an Android phone):
+Before the game starts, a window asks for your server and checks that it is online. The game waits
+until you tap **Start game**. All proxy settings are there too, already set to the recommended
+values (★). The window speaks 15 languages.
+
+**Status** (tested on an Android phone, last on 2026-12-14):
 
 | Part | State |
 | --- | --- |
 | Launcher window before the game, server check | ✅ |
-| The game's login waits until Start game is tapped | ✅ Tested 2026-12-10; sign-in works after it. |
+| The game starts only after Start game is tapped | ✅ |
+| Own name and app ID | ✅ Installing, downloading, signing in and playing work. |
+| Installed next to the official game | ❔ Not tested yet. |
 | Proxy settings in the window, saved for the next start | ✅ |
 | Window languages | ✅ German, English and French tested; the other 13 are translated but not checked on a phone. |
 | The game restarts by itself after the settings changed | ✅ |
@@ -79,7 +84,7 @@ The build:
 2. downloads AnimeGamesProxy 4.6 from its GitHub page and checks that it is the tested file
 3. makes your own signing key in `keystore/` (only the first time)
 4. builds our launcher module and AnimeGamesProxy into the game with LSPatch
-5. signs the other two APKs with the same key
+5. gives all three APKs the app ID `org.grasscutter.game_720` and signs them with your key
 
 At the end the three APKs are in the `out` folder. It takes about a minute.
 
@@ -91,8 +96,7 @@ and you would have to uninstall it and download the game data again.
 1. Turn on **USB debugging** on the phone: *Settings → About phone →* tap *Build number* seven
    times, then *Settings → Developer options → USB debugging*.
 2. Connect the phone by USB and allow the PC when the phone asks.
-3. If the official game is installed, uninstall it first. Its signature differs.
-4. Run:
+3. Run:
 
    ```sh
    java Build.java install
@@ -100,10 +104,15 @@ and you would have to uninstall it and download the game data again.
 
    This builds again and installs all three APKs with `adb`. Without `adb` in the PATH,
    install the three APKs from `out` with `adb install-multiple -r` yourself.
+4. Some phones ask on their screen whether to allow the installation. Confirm it there.
+
+**Coming from a build before 2026-12-14?** That one used the official app ID. The new app is
+installed as a separate app and downloads the game data again (about 78 GB). Once it works, you
+can uninstall the old one.
 
 ## Step 4: First start
 
-1. Start the game. Our window appears.
+1. Open **Grasscutter 7.2.0**. Our window appears, and the game waits behind it.
 2. Enter your server's address (e.g. `192.168.1.30`) and its HTTP port (default `8088`). Tick
    **HTTPS** only if your server uses it.
 3. Leave the proxy settings as they are. The recommended ones (★) are already on.
@@ -140,11 +149,15 @@ your PC.
 The module (`module/`) is an Xposed module. LSPatch builds it into the game next to
 AnimeGamesProxy.
 
-- **When the game starts**, the module shows its window over the first screen.
-- **Login waits.** The game keeps loading behind the window and asks for its login screen after
-  a few seconds. The module holds that screen back and opens it once you tap Start game, so the
-  login never appears on top of the window. This is the module's only hook (on Android's
-  `Instrumentation.execStartActivity`, for the account SDK's screens only).
+- **The game waits.** While the window is open, the module gives Android an empty screen instead
+  of the game's first one. Start game opens the real one (`Gate.java`, hook on Android's
+  `Instrumentation.newActivity`).
+- **Login waits.** Should the game run already, the module holds back its login screen until you
+  tap Start game (`LoginHold.java`, hook on `Instrumentation.execStartActivity`, for the account
+  SDK's screens only).
+- **Own app ID.** The build changes the ID only in the manifests. The game still looks up its
+  texts and images under the official ID, so the module translates that lookup (`OwnId.java`, hook
+  on `Resources.getIdentifier`).
 - **Settings.** AnimeGamesProxy keeps its settings in the game's `ModuleConfig` preferences. The
   window reads them, shows them and writes them back when you tap Start game. The server address,
   the port and the language are kept in the module's own preferences.

@@ -1,3 +1,4 @@
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,11 +18,14 @@ import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Builds the patched game: the official 7.2.0 XAPK with our launcher module and
@@ -38,6 +42,18 @@ public final class Build {
             "https://github.com/Xuoos/AnimeGamesProxy/releases/download/4.6/" + AGP_NAME;
     static final String AGP_SHA256 =
             "7d275ba78ecbf1e0a3eac924407ae948e70e9bce93ea2d0df4a3719e4549d040";
+    /** The name under the app icon, so it is not mistaken for the official game. */
+    static final String APP_NAME = "Grasscutter 7.2.0";
+    static final String GAME_ID = "com.miHoYo.GenshinImpact";
+    /**
+     * Our own app id, so the app stands next to the official game and no update of that game can
+     * replace it. As long as GAME_ID, so it can be swapped inside the binary manifest. The module
+     * knows it too (Entry.OURS).
+     */
+    static final String APP_ID = "org.grasscutter.game_720";
+    /** A provider name with the game's Facebook number. Android allows each name only once. */
+    static final String PROVIDER = "FacebookContentProvider611106306401634";
+    static final String OUR_PROVIDER = "FacebookContentProvider720720720720720";
     static final Path LSPATCH = Path.of("third_party", "lspatch", "lspatch-v1.2-492-release.jar");
     static final Path APKSIG = Path.of("third_party", "apksig", "apksig-8.13.2.jar");
     static final Path MODULE = Path.of("module", "grasscutter-launcher.apk");
@@ -83,7 +99,7 @@ public final class Build {
         Files.createDirectories(lspatchOut);
         exec(java(), "-jar", LSPATCH.toString(),
                 "-m", MODULE.toString(), "-m", agp.toString(),
-                "--cleartext", "-l", "2",
+                "--cleartext", "-l", "2", "--name", APP_NAME,
                 "-k", KEYSTORE.toString(), password, ALIAS, password,
                 "-o", lspatchOut.toString(), "-f", BASE.toString());
         Files.createDirectories(OUT);
@@ -94,19 +110,21 @@ public final class Build {
         try (var found = Files.newDirectoryStream(lspatchOut, "*.apk")) {
             patched = found.iterator().next();
         }
-        Files.copy(patched, OUT.resolve("com.miHoYo.GenshinImpact.apk"),
-                StandardCopyOption.REPLACE_EXISTING);
 
-        step("Sign the other APKs of the XAPK with the same key");
-        List<Path> splits = new ArrayList<>();
-        try (var found = Files.newDirectoryStream(XAPK_DIR, "*.apk")) {
-            for (Path p : found) if (!p.equals(BASE)) splits.add(p);
-        }
+        // After LSPatch, because LSPatch reads the official signature from the untouched APK.
+        step("Give the APKs the app id " + APP_ID + " and sign them");
+        Path renamed = WORK.resolve("renamed.apk");
         Signer signer = new Signer(password);
-        for (Path split : splits) {
-            System.out.println("  " + split.getFileName());
-            signer.sign(split, OUT.resolve(split.getFileName()));
+        try (var found = Files.newDirectoryStream(XAPK_DIR, "*.apk")) {
+            for (Path p : found) {
+                boolean base = p.equals(BASE);
+                String name = base ? APP_ID + ".apk" : p.getFileName().toString();
+                System.out.println("  " + name);
+                rename(base ? patched : p, renamed);
+                signer.sign(renamed, OUT.resolve(name));
+            }
         }
+        Files.deleteIfExists(renamed);
 
         System.out.println();
         System.out.println("Done. The APKs are in " + OUT.toAbsolutePath() + ":");
@@ -246,6 +264,65 @@ public final class Build {
         Class<?> cls(String name) throws ClassNotFoundException {
             return Class.forName(name, true, loader);
         }
+    }
+
+    /** Copies an APK with our app id in its manifest and without its old signature. */
+    static void rename(Path in, Path out) throws Exception {
+        try (ZipFile zip = new ZipFile(in.toFile());
+                ZipOutputStream to = new ZipOutputStream(
+                        new BufferedOutputStream(Files.newOutputStream(out), 1 << 20))) {
+            for (ZipEntry e : java.util.Collections.list(zip.entries())) {
+                String name = e.getName();
+                if (name.matches("META-INF/[^/]+\\.(SF|RSA|DSA|EC|MF)")) continue;
+                ZipEntry copy = new ZipEntry(name);
+                copy.setMethod(e.getMethod());
+                copy.setTime(e.getTime());
+                byte[] manifest = null;
+                if (name.equals("AndroidManifest.xml")) {
+                    try (InputStream from = zip.getInputStream(e)) {
+                        manifest = from.readAllBytes();
+                    }
+                    need(replace(manifest, GAME_ID, APP_ID) > 0,
+                            "no app id found in the manifest of " + in);
+                    replace(manifest, PROVIDER, OUR_PROVIDER);
+                }
+                if (e.getMethod() == ZipEntry.STORED) {
+                    long crc = e.getCrc();
+                    if (manifest != null) {
+                        CRC32 sum = new CRC32();
+                        sum.update(manifest);
+                        crc = sum.getValue();
+                    }
+                    copy.setSize(e.getSize());
+                    copy.setCrc(crc);
+                }
+                to.putNextEntry(copy);
+                if (manifest != null) {
+                    to.write(manifest);
+                } else {
+                    try (InputStream from = zip.getInputStream(e)) {
+                        from.transferTo(to);
+                    }
+                }
+                to.closeEntry();
+            }
+        }
+    }
+
+    /** Swaps a text for one of the same length, as UTF-8 and UTF-16; returns how often. */
+    static int replace(byte[] data, String from, String to) {
+        need(from.length() == to.length(), from + " and " + to + " differ in length");
+        int count = 0;
+        for (var charset : List.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16LE)) {
+            byte[] a = from.getBytes(charset);
+            byte[] b = to.getBytes(charset);
+            for (int i = 0; i + a.length <= data.length; i++) {
+                if (!Arrays.equals(data, i, i + a.length, a, 0, a.length)) continue;
+                System.arraycopy(b, 0, data, i, b.length);
+                count++;
+            }
+        }
+        return count;
     }
 
     static List<String> outApks() throws IOException {

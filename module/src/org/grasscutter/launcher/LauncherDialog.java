@@ -104,6 +104,7 @@ final class LauncherDialog {
         } catch (Throwable t) {
             current = null;
             LoginHold.release();
+            Gate.open(activity);
             Log.e(Launcher.TAG, "window failed on " + activity.getClass().getName(), t);
             return false;
         }
@@ -170,8 +171,8 @@ final class LauncherDialog {
                 .commit();
         if (agpName == null) agpName = AgpPrefs.find(activity);
         if (agpName == null) {
-            Log.w(Launcher.TAG, "AGP settings file still unknown, nothing written");
-            return false;
+            Log.i(Launcher.TAG, "no AGP settings yet, writing " + AgpPrefs.DEFAULT);
+            agpName = AgpPrefs.DEFAULT;
         }
         SharedPreferences agp = AgpPrefs.open(activity, agpName);
         Map<String, ?> before = agp.getAll();
@@ -393,6 +394,7 @@ final class LauncherDialog {
                         main.postDelayed(() -> Launcher.restart(activity), 800);
                     } else {
                         LoginHold.release();
+                        Gate.open(activity);
                         Toast.makeText(activity, Texts.format(Texts.ONLINE, result[0],
                                 parse(result[1], 0)), Toast.LENGTH_LONG).show();
                     }
