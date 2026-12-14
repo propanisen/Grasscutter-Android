@@ -24,7 +24,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Builds the patched game: the official Genshin Impact 7.2.0 XAPK with our launcher module and
+ * Builds the patched game: the official 7.2.0 XAPK with our launcher module and
  * AnimeGamesProxy embedded by LSPatch. Needs only Java 17 or newer, on Windows, Linux and macOS.
  *
  * <p>Run it from the repository folder, the same on every system: {@code java Build.java}, or
@@ -142,7 +142,7 @@ public final class Build {
         } catch (IOException e) {
             // apk/ is missing; reported below.
         }
-        need(xapk != null, "put the official Genshin Impact 7.2.0 XAPK into the apk folder ("
+        need(xapk != null, "put the official 7.2.0 XAPK of the game into the apk folder ("
                 + APK.toAbsolutePath() + ")");
         step("Check " + xapk.getFileName());
         if (!sha256(xapk).equals(XAPK_SHA256)) {

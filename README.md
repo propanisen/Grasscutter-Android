@@ -1,6 +1,7 @@
 # Grasscutter Android 7.2.0
 
-Play on your own Grasscutter 7.2.0 server with the official Genshin Impact 7.2.0 app for Android.
+Play on your own Grasscutter 7.2.0 server with the official Android app of a certain
+open-world anime game (7.2.0).
 The phone needs no root.
 
 ![The launcher window before the game starts](docs/launcher.png)
@@ -28,7 +29,7 @@ the screenshot shows the German one.
 ## What you need
 
 - **The official game as an XAPK** (727 MB):
-  [Genshin Impact 7.2.0 on APKPure](https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.2.0_48751704_49008628).
+  [the anime game with the emergency food, 7.2.0, on APKPure](https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.2.0_48751704_49008628).
 - **Java 17 or newer** on your PC, e.g. [Eclipse Temurin](https://adoptium.net). Nothing else is
   needed to build.
 - **adb** to install the app from your PC: the
@@ -41,7 +42,7 @@ the screenshot shows the German one.
 <details>
 <summary>What is an XAPK?</summary>
 
-An XAPK is a zip file with several APKs inside. Genshin Impact comes as three:
+An XAPK is a zip file with several APKs inside. The game comes as three:
 
 - `com.miHoYo.GenshinImpact.apk`: the app itself
 - `AssetBundles.apk`: game data that comes with the app
@@ -90,7 +91,7 @@ and you would have to uninstall it and download the game data again.
 1. Turn on **USB debugging** on the phone: *Settings → About phone →* tap *Build number* seven
    times, then *Settings → Developer options → USB debugging*.
 2. Connect the phone by USB and allow the PC when the phone asks.
-3. If the official Genshin Impact is installed, uninstall it first. Its signature differs.
+3. If the official game is installed, uninstall it first. Its signature differs.
 4. Run:
 
    ```sh
