@@ -1,7 +1,7 @@
 # Grasscutter Android 7.2.0
 
-Play on your own Grasscutter 7.2.0 server with the official Android app of a certain
-open-world anime game (7.2.0).
+Play on your own Grasscutter 7.2.0 server with the official Android app of the
+anime game with the emergency food (7.2.0).
 The phone needs no root.
 
 ![The launcher window before the game starts](docs/launcher.png)
@@ -29,7 +29,7 @@ the screenshot shows the German one.
 ## What you need
 
 - **The official game as an XAPK** (727 MB):
-  [the anime game with the emergency food, 7.2.0, on APKPure](https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.2.0_48751704_49008628).
+  [the game, version 7.2.0, on APKPure](https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.2.0_48751704_49008628).
 - **Java 17 or newer** on your PC, e.g. [Eclipse Temurin](https://adoptium.net). Nothing else is
   needed to build.
 - **adb** to install the app from your PC: the
