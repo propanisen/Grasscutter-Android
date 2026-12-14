@@ -29,7 +29,7 @@ the screenshot shows the German one.
 ## What you need
 
 - **The official game as an XAPK** (727 MB):
-  [the game, version 7.2.0, on APKPure](https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.2.0_48751704_49008628).
+  [the anime game 7.2.0 on APKPure](https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.2.0_48751704_49008628).
 - **Java 17 or newer** on your PC, e.g. [Eclipse Temurin](https://adoptium.net). Nothing else is
   needed to build.
 - **adb** to install the app from your PC: the
@@ -42,7 +42,7 @@ the screenshot shows the German one.
 <details>
 <summary>What is an XAPK?</summary>
 
-An XAPK is a zip file with several APKs inside. The game comes as three:
+An XAPK is a zip file with several APKs inside. The anime game comes as three:
 
 - `com.miHoYo.GenshinImpact.apk`: the app itself
 - `AssetBundles.apk`: game data that comes with the app
