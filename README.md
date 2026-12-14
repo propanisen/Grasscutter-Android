@@ -191,5 +191,5 @@ and runs the checks in `module/test` first.
 | [apksig](https://android.googlesource.com/platform/tools/apksig/) by Google | Signs the APKs. Included in `third_party/apksig/`, unchanged. | Apache-2.0, see [third_party/apksig/LICENSE](third_party/apksig/LICENSE) | [android.googlesource.com/platform/tools/apksig](https://android.googlesource.com/platform/tools/apksig/), from [Google's Maven repository](https://dl.google.com/android/maven2/com/android/tools/build/apksig/8.13.2/) |
 | [AnimeGamesProxy](https://github.com/Xuoos/AnimeGamesProxy) by Xuoos | Sends the game to your server. **Not included:** it has no license, so the build downloads it from its own release page. | none published | only builds are published |
 
-Genshin Impact is a game by HoYoverse. This project is not connected to HoYoverse and contains no
-game files.
+Unofficial fan project, not affiliated with HoYoverse. Never use the login of your official account
+on a private server. This repository contains no game files.
