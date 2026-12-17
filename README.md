@@ -216,6 +216,9 @@ AnimeGamesProxy.
   because AnimeGamesProxy reads its settings only at start.
 - **AnimeGamesProxy's start box.** AnimeGamesProxy shows a small "Settings" box at every start.
   The module hides it, because all of its settings are in our window.
+  AnimeGamesProxy removes the box itself about 30 seconds later; if our window closed before
+  that and took the box with it, the module skips that removal, which would otherwise crash the
+  game (`AgpWindow.java`).
 
 ### Changing the module
 
