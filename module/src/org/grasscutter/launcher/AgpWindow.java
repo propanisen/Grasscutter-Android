@@ -7,6 +7,8 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
 import java.util.List;
 
 /**
@@ -19,6 +21,31 @@ final class AgpWindow {
     private static final long STEP_MS = 150;
 
     private AgpWindow() {}
+
+    /**
+     * AnimeGamesProxy shows its box on the first screen and removes it itself about 30 seconds
+     * later. That screen is our waiting screen, which closes at Start and takes the box with it,
+     * so the later removal would crash the game ("not attached to window manager"). Removing a
+     * window that is already gone is skipped instead.
+     */
+    static void guardRemoval() {
+        try {
+            Class<?> c = Class.forName("android.view.WindowManagerGlobal");
+            XposedBridge.hookMethod(c.getMethod("removeView", View.class, boolean.class),
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            Object view = param.args[0];
+                            if (view != null && !roots().contains(view)) {
+                                Log.i(Launcher.TAG, "skipped removing a window that is gone");
+                                param.setResult(null);
+                            }
+                        }
+                    });
+        } catch (Throwable t) {
+            Log.w(Launcher.TAG, "window removal not guarded: " + t);
+        }
+    }
 
     /** Watches the app's windows for a while after start and hides the box when it appears. */
     static void watch() {

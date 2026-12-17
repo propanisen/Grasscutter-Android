@@ -22,6 +22,7 @@ public final class Entry implements IXposedHookLoadPackage {
         if (lpparam.processName != null && !id.equals(lpparam.processName)) return;
         if (OURS.equals(id)) OwnId.install();
         Gate.install();
+        AgpWindow.guardRemoval();
         // Runs once the game's Application is created, before its first screen.
         new Handler(Looper.getMainLooper()).post(Launcher::start);
     }
