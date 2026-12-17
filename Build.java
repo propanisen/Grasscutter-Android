@@ -28,43 +28,50 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Builds the patched game: the official 7.2.0 XAPK with our launcher module and
+ * Builds the patched game: the official 7.3.0 XAPK with our launcher module and
  * AnimeGamesProxy embedded by LSPatch. Needs only Java 17 or newer, on Windows, Linux and macOS.
+ *
+ * <p>The XAPK goes into apk/src/, the finished APKs land in apk/, everything in between in
+ * apk/build/.
  *
  * <p>Run it from the repository folder, the same on every system: {@code java Build.java}, or
  * {@code java Build.java install} to install the result on the phone with adb right after.
  */
 public final class Build {
     static final String XAPK_SHA256 =
-            "c726da0ea269508e74f5a8d365533368c22e732d811f158561a090db9b8f3b0e";
+            "fd0a96e226fb86fea562cd51de9d3daebeacb52eef9e2275e49837681b649b9b";
     static final String AGP_NAME = "AnimeGamesProxy-release_4.6.apk";
     static final String AGP_URL =
             "https://github.com/Xuoos/AnimeGamesProxy/releases/download/4.6/" + AGP_NAME;
     static final String AGP_SHA256 =
             "7d275ba78ecbf1e0a3eac924407ae948e70e9bce93ea2d0df4a3719e4549d040";
     /** The name under the app icon, so it is not mistaken for the official game. */
-    static final String APP_NAME = "Grasscutter 7.2.0";
+    static final String APP_NAME = "Grasscutter 7.3.0";
     static final String GAME_ID = "com.miHoYo.GenshinImpact";
     /**
      * Our own app id, so the app stands next to the official game and no update of that game can
      * replace it. As long as GAME_ID, so it can be swapped inside the binary manifest. The module
      * knows it too (Entry.OURS).
      */
-    static final String APP_ID = "org.grasscutter.game_720";
+    static final String APP_ID = "org.grasscutter.game_730";
     /** A provider name with the game's Facebook number. Android allows each name only once. */
     static final String PROVIDER = "FacebookContentProvider611106306401634";
     static final String OUR_PROVIDER = "FacebookContentProvider720720720720720";
     static final Path LSPATCH = Path.of("third_party", "lspatch", "lspatch-v1.2-492-release.jar");
     static final Path APKSIG = Path.of("third_party", "apksig", "apksig-8.13.2.jar");
     static final Path MODULE = Path.of("module", "grasscutter-launcher.apk");
+    /** The finished APKs land here; inputs go to apk/src/, intermediate files to apk/build/. */
     static final Path APK = Path.of("apk");
-    static final Path XAPK_DIR = APK.resolve("xapk");
+    static final Path SRC = APK.resolve("src");
+    static final Path WORK = APK.resolve("build");
+    static final Path XAPK_DIR = WORK.resolve("xapk");
+    /** Names the XAPK that XAPK_DIR was unpacked from, so a new XAPK is unpacked again. */
+    static final Path XAPK_SOURCE = XAPK_DIR.resolve("unpacked-from.txt");
     static final Path BASE = XAPK_DIR.resolve("com.miHoYo.GenshinImpact.apk");
     static final Path KEYSTORE = Path.of("keystore", "grasscutter-android.jks");
     static final Path PASSWORD = Path.of("keystore", "password.txt");
     static final String ALIAS = "grasscutter";
-    static final Path WORK = Path.of("work");
-    static final Path OUT = Path.of("out");
+    static final Path OUT = APK;
 
     public static void main(String[] args) throws Exception {
         if (Runtime.version().feature() < 17) {
@@ -89,8 +96,9 @@ public final class Build {
     static void run() throws Exception {
         need(Files.isRegularFile(LSPATCH), "missing " + LSPATCH + "; is the repository complete?");
         need(Files.isRegularFile(MODULE), "missing " + MODULE + "; is the repository complete?");
+        moveOldInputs();
         unpackXapk();
-        Path agp = download(APK.resolve(AGP_NAME), AGP_URL, AGP_SHA256);
+        Path agp = download(SRC.resolve(AGP_NAME), AGP_URL, AGP_SHA256);
         String password = keystore();
 
         step("LSPatch: official APK + launcher module + AnimeGamesProxy");
@@ -103,9 +111,7 @@ public final class Build {
                 "-k", KEYSTORE.toString(), password, ALIAS, password,
                 "-o", lspatchOut.toString(), "-f", BASE.toString());
         Files.createDirectories(OUT);
-        try (var old = Files.newDirectoryStream(OUT, "*.apk")) {
-            for (Path p : old) Files.delete(p);
-        }
+        for (String old : outApks()) Files.delete(Path.of(old));
         Path patched;
         try (var found = Files.newDirectoryStream(lspatchOut, "*.apk")) {
             patched = found.iterator().next();
@@ -151,23 +157,49 @@ public final class Build {
         }
     }
 
-    /** Unpacks the three APKs from the XAPK into apk/xapk/, unless that was done already. */
-    static void unpackXapk() throws Exception {
-        if (Files.isRegularFile(BASE)) return;
-        Path xapk = null;
+    /** Moves inputs of the old layout (straight in apk/) into apk/src/. */
+    static void moveOldInputs() throws IOException {
+        if (!Files.isDirectory(APK)) return;
+        List<Path> old = new ArrayList<>();
         try (var found = Files.newDirectoryStream(APK, "*.xapk")) {
-            for (Path p : found) xapk = p;
-        } catch (IOException e) {
-            // apk/ is missing; reported below.
+            for (Path p : found) old.add(p);
         }
-        need(xapk != null, "put the official 7.2.0 XAPK of the game into the apk folder ("
-                + APK.toAbsolutePath() + ")");
+        if (Files.isRegularFile(APK.resolve(AGP_NAME))) old.add(APK.resolve(AGP_NAME));
+        if (old.isEmpty()) return;
+        step("Move the downloaded files into " + SRC);
+        Files.createDirectories(SRC);
+        for (Path p : old) {
+            System.out.println("  " + p.getFileName());
+            Files.move(p, SRC.resolve(p.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /** Unpacks the APKs from the XAPK into apk/build/xapk/, unless that XAPK was unpacked already. */
+    static void unpackXapk() throws Exception {
+        List<Path> xapks = new ArrayList<>();
+        try (var found = Files.newDirectoryStream(SRC, "*.xapk")) {
+            for (Path p : found) xapks.add(p);
+        } catch (IOException e) {
+            // apk/src/ is missing; reported below.
+        }
+        need(!xapks.isEmpty(), "put the official 7.3.0 XAPK of the game into the folder "
+                + SRC.toAbsolutePath());
+        need(xapks.size() == 1, "there are " + xapks.size() + " XAPKs in " + SRC.toAbsolutePath()
+                + "; keep only the one to build");
+        Path xapk = xapks.get(0);
         step("Check " + xapk.getFileName());
-        if (!sha256(xapk).equals(XAPK_SHA256)) {
+        String sum = sha256(xapk);
+        if (!sum.equals(XAPK_SHA256)) {
             System.out.println("  WARNING: this is not the tested XAPK. The build goes on, but"
                     + " the game may not work.");
         }
+        String source = xapk.getFileName() + " " + sum;
+        if (Files.isRegularFile(BASE) && Files.isRegularFile(XAPK_SOURCE)
+                && Files.readString(XAPK_SOURCE).trim().equals(source)) {
+            return;
+        }
         step("Unpack " + xapk.getFileName());
+        deleteTree(XAPK_DIR);
         Files.createDirectories(XAPK_DIR);
         try (ZipFile zip = new ZipFile(xapk.toFile())) {
             for (ZipEntry e : java.util.Collections.list(zip.entries())) {
@@ -183,6 +215,7 @@ public final class Build {
             }
         }
         need(Files.isRegularFile(BASE), "the XAPK holds no com.miHoYo.GenshinImpact.apk");
+        Files.writeString(XAPK_SOURCE, source + "\n");
     }
 
     /** Downloads url to file unless it is there, and checks its SHA-256. */
@@ -325,10 +358,14 @@ public final class Build {
         return count;
     }
 
+    /** The finished APKs in apk/: ours plus the game's split APKs, nothing else of that folder. */
     static List<String> outApks() throws IOException {
         List<String> names = new ArrayList<>();
-        try (var found = Files.newDirectoryStream(OUT, "*.apk")) {
-            for (Path p : found) names.add(OUT.resolve(p.getFileName()).toString());
+        try (var found = Files.newDirectoryStream(XAPK_DIR, "*.apk")) {
+            for (Path p : found) {
+                Path out = OUT.resolve(p.equals(BASE) ? APP_ID + ".apk" : p.getFileName().toString());
+                if (Files.isRegularFile(out)) names.add(out.toString());
+            }
         }
         return names;
     }

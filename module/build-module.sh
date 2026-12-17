@@ -12,7 +12,7 @@ JAR=$(ls -d "$SDK"/platforms/android-*/android.jar | sort -V | tail -1)
 KS=keystore/grasscutter-android.jks
 KS_PASS_FILE=keystore/password.txt
 MOD=module
-W=work/module
+W=apk/build/module
 
 if [ ! -f "$KS" ]; then
   echo "== new signing key $KS"

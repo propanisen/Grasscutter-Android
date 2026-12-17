@@ -1,0 +1,19 @@
+{
+  "client": "OSRELAndroid7.2.0",
+  "branch": "7.2_live",
+  "res": {
+    "version": 49008628,
+    "suffix": "644b3d946e",
+    "officialBase": "https://autopatchhk.yuanshen.com/client_game_res"
+  },
+  "data": {
+    "version": 49008628,
+    "suffix": "0000000000",
+    "note": "The official suffix is unknown; the region file and the mirror use 0000000000."
+  },
+  "silence": {
+    "version": 48722240,
+    "suffix": "0000000000",
+    "note": "The official suffix is unknown; the region file and the mirror use 0000000000."
+  }
+}

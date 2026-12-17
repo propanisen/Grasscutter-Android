@@ -13,7 +13,7 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
 public final class Entry implements IXposedHookLoadPackage {
     static final String GAME = "com.miHoYo.GenshinImpact";
     /** The app id the build gives the game, so it can be installed next to the official one. */
-    static final String OURS = "org.grasscutter.game_720";
+    static final String OURS = "org.grasscutter.game_730";
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {

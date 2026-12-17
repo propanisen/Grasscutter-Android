@@ -1,0 +1,28 @@
+{
+  "client": "OSRELAndroid7.3.0",
+  "branch": "7.3_live",
+  "res": {
+    "version": 49816948,
+    "suffix": "30cc7b4fba",
+    "officialBase": "https://autopatchhk.yuanshen.com/client_game_res",
+    "note": "Found in the app's own storage of the Waydroid client (sudo waydroid shell, grep output_<n>_<suffix>). Official lists: 1806 files, 79.9 GiB, all four voice languages. The client itself was on res_revision 50044743, a later patch: 2 files differ and 6 are extra on the device; that patch's suffix is unknown."
+  },
+  "data": {
+    "version": 49996788,
+    "suffix": "0000000000",
+    "note": "From data_revision of a Waydroid client; confirmed by the title screen (D49996788)."
+  },
+  "silence": {
+    "version": 49994050,
+    "suffix": "0000000000",
+    "note": "From silence_revision of a Waydroid client; confirmed by the title screen (S49994050)."
+  },
+  "branchNote": "7.3_live confirmed: the official server serves output_49816948_30cc7b4fba there (2026-12-16).",
+  "apk": {
+    "versionName": "7.3.0_49735282_49816948",
+    "versionCode": 1278,
+    "source": "https://apkpure.com/genshin-impact-game/com.miHoYo.GenshinImpact/download/7.3.0_49735282_49816948",
+    "note": "Same build as the Play Store install in Waydroid on 2026-12-16 (copy in apk-7.3.0/). For the Grasscutter-Android README once 7.3 is supported."
+  },
+  "titleScreen": "OSRELAndroid7.3.0_R50044743_S49994050_D49996788 (official client in Waydroid, 2026-12-16)"
+}

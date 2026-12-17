@@ -7,11 +7,10 @@ apk/
 # Signing key and its password.
 keystore/
 *.jks
-# Build output and temporary files.
-out/
-work/
 *.class
 *.dex
-# The mirror's game files; only the README is tracked.
+# The mirror's game files; only the README, mirror.py and the version files are tracked.
 server-mirror/*
 !server-mirror/README.md
+!server-mirror/mirror.py
+!server-mirror/versions/
