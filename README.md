@@ -174,13 +174,13 @@ At the next start the window remembers your server. Tap **Start game** to go on.
 
 ## Status
 
-Tested on an Android phone with 7.2.0, last on 2026-12-14. 7.3.0 is not tested on a phone yet.
+Tested on an Android phone with 7.3.0 on 2026-12-17 (before that with 7.2.0).
 
 | Part | State |
 | --- | --- |
 | Launcher window before the game, server check | ✅ |
 | The game starts only after Start game is tapped | ✅ |
-| Own name and app ID | ✅ Installing, downloading, signing in and playing work. |
+| Own name and app ID | ✅ Installing, downloading, signing in and playing work, also with 7.3.0. |
 | Installed next to the official game | ❔ Not tested yet. |
 | Proxy settings in the window, saved for the next start | ✅ |
 | Window languages | ✅ German, English and French tested; the other 13 are translated but not checked on a phone. |
