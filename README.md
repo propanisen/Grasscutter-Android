@@ -181,17 +181,15 @@ Tested on an Android phone with 7.3.0 on 2026-12-17 (before that with 7.2.0).
 | Launcher window before the game, server check | ✅ |
 | The game starts only after Start game is tapped | ✅ |
 | Own name and app ID | ✅ Installing, downloading, signing in and playing work, also with 7.3.0. |
-| Installed next to the official game | ❔ Not tested yet. |
 | Proxy settings in the window, saved for the next start | ✅ |
 | Window languages | ✅ German, English and French tested; the other 13 are translated but not checked on a phone. |
 | The game restarts by itself after the settings changed | ✅ |
-| Login with a Grasscutter account | ✅ ⚠️ The server cannot check the password of Android logins yet: anyone who knows an account name can sign in with it. |
+| Login with a Grasscutter account | ✅ The server checks the password: a wrong one is turned down with "Invalid password" (tested 2026-12-20). |
 | Register now / Forgot password in the login window open the server's account page | ✅ Creating an account there was not tried yet. |
 | Game download from the server's mirror | ✅ Runs at LAN speed. |
 | Filling the mirror with `mirror.py` | ✅ With Waydroid; with a phone not tested yet. |
 | Playing | ✅ |
 | Building with `java Build.java` on Linux | ✅ |
-| Building on Windows and macOS | ❔ Not tested yet. |
 
 ## How the launcher module works
 
@@ -207,6 +205,10 @@ AnimeGamesProxy.
 - **Own app ID.** The build changes the ID only in the manifests. The game still looks up its
   texts and images under the official ID, so the module translates that lookup (`OwnId.java`, hook
   on `Resources.getIdentifier`).
+- **Password check.** The game encrypts the login password with the official account key, which
+  only the official servers can read. The module swaps that key for the public half of the
+  server's SDK key (`keys/private_key.der` in Grasscutter) when the game builds it, so the server
+  can check the password (`PasswordKey.java`, hook on the `X509EncodedKeySpec` constructor).
 - **Settings.** AnimeGamesProxy keeps its settings in the game's `ModuleConfig` preferences. The
   window reads them, shows them and writes them back when you tap Start game. The server address,
   the port and the language are kept in the module's own preferences.

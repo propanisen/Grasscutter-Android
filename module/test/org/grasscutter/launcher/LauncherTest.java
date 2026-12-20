@@ -26,6 +26,17 @@ public final class LauncherTest {
         expect(OwnId.original(Entry.OURS + ":string/a"), Entry.GAME + ":string/a");
         expect(OwnId.original("android"), "android");
         expect(String.valueOf(Entry.OURS.length()), String.valueOf(Entry.GAME.length()));
+        try {
+            java.security.KeyFactory rsa = java.security.KeyFactory.getInstance("RSA");
+            rsa.generatePublic(new java.security.spec.X509EncodedKeySpec(PasswordKey.OFFICIAL));
+            rsa.generatePublic(new java.security.spec.X509EncodedKeySpec(PasswordKey.SERVER));
+        } catch (Exception e) {
+            fail("password keys: " + e);
+        }
+        expect(String.valueOf(java.util.Arrays.equals(PasswordKey.swap(PasswordKey.OFFICIAL),
+                PasswordKey.SERVER)), "true");
+        byte[] other = {1, 2, 3};
+        expect(String.valueOf(PasswordKey.swap(other) == other), "true");
         System.out.println("LauncherTest OK");
     }
 
