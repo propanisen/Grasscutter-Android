@@ -30,9 +30,10 @@ followed, only every second or third, so 7.4.0 will not come right after its rel
 
 After the first login the game downloads about 81 GB. That works in one of these cases:
 
-- **The official 7.3.0 servers are still online.** Without a mirror the game downloads from them,
-  and `mirror.py` can download from them too. Once the official servers move on to a newer
-  version, this way ends.
+- **The official 7.3.0 servers are still online.** Graphics, audio and videos can then come from
+  them, for the game and for `mirror.py`. For the game data `mirror.py`
+  knows no download address, so a server mirror with at least that part is recommended. Once the
+  official servers move on to a newer version, this way ends.
 - **Your server has a full mirror.** Then the download comes from your server and keeps working
   after the official servers moved on.
 - **A phone still has the 7.3.0 game and its data,** not updated. `mirror.py` copies everything it
