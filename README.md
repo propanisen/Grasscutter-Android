@@ -37,8 +37,10 @@ After the first login the game downloads about 81 GB. That works in one of these
 - **Your server has a full mirror.** Then the download comes from your server and keeps working
   after the official servers moved on.
 - **A phone still has the 7.3.0 game and its data,** not updated. `mirror.py` copies everything it
-  has from such a device, so the mirror can be filled from it even later. Only the game data
-  (about 1.3 GB) can never be downloaded: it always comes from a device.
+  has from such a device, so the mirror can be filled from it even later.
+
+Only the game data (about 1.3 GB) can never be downloaded. `mirror.py` copies it from the Windows
+game 7.3.0 (not tested on a phone yet) or from a device.
 
 > [!IMPORTANT]
 > **Back up the 7.3.0 XAPK and the game data on your phone.** The official store only offers the
@@ -50,17 +52,18 @@ After the first login the game downloads about 81 GB. That works in one of these
 
 For server owners. The mirror is a folder on your server (e.g. `/opt/gc-mirror`) with all the files
 the game downloads. `mirror.py` fills it with one command, on Linux, Windows or macOS with
-Python 3 and adb:
+Python 3:
 
 ```sh
 cd server-mirror
 python3 mirror.py
 ```
 
-It needs an Android device with the **official** 7.3.0 game (a phone over USB, or Waydroid). It
-guides you through everything: it picks the device, asks for the voice languages, copies what the
-device already has, downloads the rest from the official server, checks every file against the
-official md5 and writes the values for the region file. Stopping and running it again goes on
+It needs the folder of the Windows game 7.3.0, or an Android device with the **official** 7.3.0
+game (a phone over USB, or Waydroid; both need adb). It
+guides you through everything: it asks for the game, asks for the voice languages, copies what the
+game already has, downloads the rest from the official server, checks every file against the
+official md5 and writes the region file for the server. Stopping and running it again goes on
 where it stopped.
 
 Then copy the mirror to the server and set `server.http.mirrorPath` in Grasscutter's

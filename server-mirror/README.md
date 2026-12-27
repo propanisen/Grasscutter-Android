@@ -7,8 +7,7 @@ This folder holds a 1:1 copy of the download mirror on the server (the folder `s
 
 ## Filling this folder
 
-One command, on Linux, Windows or macOS with Python 3 and
-[adb](https://developer.android.com/tools/releases/platform-tools). Run it in this folder:
+One command, on Linux, Windows or macOS with Python 3. Run it in this folder:
 
 ```sh
 python3 mirror.py
@@ -16,25 +15,34 @@ python3 mirror.py
 
 It guides you through everything:
 
-1. **Asks for the device:** a phone or tablet over USB, or Waydroid on this computer.
+1. **Asks where the game data comes from:** the Windows game of the same version, a phone or
+   tablet over USB, or Waydroid on this computer.
+   - Windows game: only its folder is needed, no Android device and no adb. The game data is the
+     same for every platform. The script checks every file against the game's own list first.
+     (Not tested on a phone yet.)
+   - Phone and Waydroid need [adb](https://developer.android.com/tools/releases/platform-tools).
    - Phone: it shows how to turn on USB debugging and waits until the phone is connected and allowed.
    - Waydroid: it starts Waydroid if needed and connects to it. Waydroid then asks to allow USB
      debugging: tap "Allow" (tick "Always allow from this computer" so it does not ask again).
-2. **Checks the game on the device** and offers to start it. The game version on the
-   device decides which version the mirror gets (`versions/<version>.json` holds its numbers).
+2. **Checks the game** (and offers to start it on a device). Its version
+   decides which version the mirror gets (`versions/<version>.json` holds its numbers).
 3. **Asks for the voice languages** the mirror gets (English, Japanese, Korean, Chinese, or all;
    all is the default). Players can only use the ones you pick. It shows which voices the device
    already has; the others come from the official server.
-4. **Game data** (about 1.3 GB). It cannot be downloaded: its official path is not known. So the
+4. **Game data** (about 1.3 GB). It cannot be downloaded: its official path is not known. So it is
+   copied from the Windows game, which has it from the start. With a device the
    script waits until the game on the device has downloaded it (it comes at the very end of the
    game's download) and shows how far the device is, then copies it.
 5. **Graphics, audio and videos.** Files the device already has are copied; the rest is
    downloaded from the official server. Every file is checked against the official md5.
 6. **Checks the mirror:** every file the lists name must be there with the right size.
-7. **Writes `region-<version>.json`:** the values the server's region file
-   (`OSRELAndroid<version>.json`) needs for this mirror.
+7. **Writes `OSRELAndroid<version>.json`:** the finished region file for this mirror. Copy it into
+   the server's folder `data/version/<version>`. `region-<version>.json` holds only its values.
+   With the game data of the Windows game this file is needed, because the server's own one names
+   the data from a device.
 
 > [!IMPORTANT]
+> - With the Windows game none of the points below matter: they are for a phone or Waydroid.
 > - **Install the official game on the device first** (Play Store, or the APK of the version you
 >   want). The script does not install it.
 > - **The device needs the official game of the same version**, not our Grasscutter app (that one
@@ -45,11 +53,11 @@ It guides you through everything:
 
 **How long this works.** Downloading needs the official 7.3.0 servers, so fill the mirror while
 they are still online. Later it still works from a device that has the 7.3.0 game and its full
-data and was not updated: `mirror.py` copies everything the device has. The game data always
-comes from a device.
+data and was not updated: `mirror.py` copies everything the device has. The game data also comes
+from the Windows game 7.3.0, at any time.
 
 Stopping (Ctrl+C) and running the same command again goes on where it stopped. Keep the game data
-copy: once the official servers move on, it is the only one.
+copy if it comes from a device: once the official servers move on, it is the only one.
 
 Options:
 
@@ -58,6 +66,7 @@ Options:
 | `--device <serial>` | Use this adb device without asking (see `adb devices`). |
 | `--languages en,ja` / `all` | Voice languages without asking (`en`, `ja`, `ko`, `zh`). |
 | `--only res` / `--only data` | Only the graphics, audio and videos, or only the game data. |
+| `--windows <folder>` | Copy the game data from the Windows game in this folder, e.g. `python3 mirror.py --windows "D:/Games/7.3.0"`. No device needed. |
 | `--no-device` | No device: download graphics, audio and videos only. Needs the version, e.g. `python3 mirror.py 7.3.0 --no-device`. |
 | `--data-from <folder>` | Copy the game data from a folder (the game's `files` folder copied from a device). Needs the version. |
 | `--parallel <n>` | Parallel downloads (default 4). |
@@ -68,7 +77,7 @@ Options:
 | Folder | Size | What it is | Can it be downloaded again? |
 | --- | --- | --- | --- |
 | `client_game_res/7.3_live/output_49816948_30cc7b4fba/client/Android/` | 79.9 GB, 1806 files + lists | Graphics, models, videos, music, all four voice languages | Yes, with `mirror.py`, as long as the official server still offers 7.3 |
-| `client_design_data/7.3_live/output_49996788_0000000000/client/General/AssetBundles/` and `.../output_49994050_0000000000/client_silence/General/AssetBundles/` | 1.3 GB, 537 files + 2 lists | Game data (533 files) and silence data (4 files) | **No.** Copied from a device by `mirror.py`. This copy is the only one, so keep it. |
+| `client_design_data/7.3_live/output_49996788_0000000000/client/General/AssetBundles/` and `.../output_49994050_0000000000/client_silence/General/AssetBundles/` | 1.3 GB, 537 files + 2 lists | Game data (533 files) and silence data (4 files) | **No.** Copied from a device by `mirror.py`. From the Windows game the folders are `output_49815652_0000000000` and `output_49615968_0000000000`. |
 
 The resource folder in detail:
 

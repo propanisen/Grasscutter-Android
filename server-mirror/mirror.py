@@ -5,15 +5,17 @@ Usage: python3 mirror.py [version] [options]
 
 Without options it guides you through everything:
 
-1. Asks for the Android device (a phone with USB debugging, or Waydroid) that has the
-   official game installed, and reads the game version from it.
+1. Asks where the game data comes from: the Windows game of the same version (its folder
+   is enough), or an Android device with the official game (a phone with USB debugging, or
+   Waydroid). The game version is read from it.
 2. Asks which voice languages the mirror gets (players can use only those).
-3. Game data (about 1.3 GB): it cannot be downloaded, so it is copied from the device.
-   The script waits until the game on the device has downloaded it. Pick "Full
-   Resources" in the game's download menu.
+3. Game data (about 1.3 GB): it cannot be downloaded, so it is copied from the Windows game
+   or the device. With a device the script waits until the game there has downloaded it;
+   pick "Full Resources" in the game's download menu.
 4. Graphics, audio and videos: files the device already has are copied, the rest is
    downloaded from the official server. Every file is checked against the official md5.
-5. Writes region-<version>.json: the values the server's region file needs.
+5. Writes OSRELAndroid<version>.json, the finished region file for the server's folder
+   data/version/<version>, and region-<version>.json with only the values.
 
 Stopping (Ctrl+C) and running the same command again goes on where it stopped.
 
@@ -22,6 +24,8 @@ Options:
   --languages <list>    voice languages without asking, e.g. en,ja or all
                         (en = English, ja = Japanese, ko = Korean, zh = Chinese)
   --only res|data       do only the graphics/audio/videos or only the game data
+  --windows <folder>    copy the game data from the Windows game in this folder; no
+                        Android device needed
   --no-device           no device: download graphics/audio/videos only (needs the version)
   --data-from <folder>  copy the game data from a folder (the game's "files" folder
                         copied from a device) instead of over adb (needs the version)
@@ -149,11 +153,11 @@ def known_versions():
 
 def parse_args(argv):
     usage = ("Usage: python3 mirror.py [version] [--device <serial>] [--languages en,ja|all]"
-             " [--only res|data] [--no-device] [--data-from <folder>] [--parallel <n>]"
-             " [--to <folder>]\nKnown versions: " + ", ".join(known_versions())
+             " [--only res|data] [--no-device] [--windows <folder>] [--data-from <folder>]"
+             " [--parallel <n>] [--to <folder>]\nKnown versions: " + ", ".join(known_versions())
              + "\nMore: python3 mirror.py --help")
     opts = {"only": None, "data_from": None, "parallel": 4, "to": HERE, "languages": None,
-            "device": True, "serial": None, "version": None}
+            "device": True, "serial": None, "version": None, "windows": None}
     it = iter(argv)
     for a in it:
         if a in ("-h", "--help"):
@@ -161,7 +165,8 @@ def parse_args(argv):
             sys.exit(0)
         if a == "--no-device":
             opts["device"] = False
-        elif a in ("--only", "--data-from", "--parallel", "--to", "--languages", "--device"):
+        elif a in ("--only", "--data-from", "--parallel", "--to", "--languages", "--device",
+                   "--windows"):
             value = next(it, None)
             if value is None:
                 sys.exit(f"{a} needs a value.\n{usage}")
@@ -171,6 +176,8 @@ def parse_args(argv):
                 opts["only"] = value
             elif a == "--data-from":
                 opts["data_from"] = os.path.abspath(value)
+            elif a == "--windows":
+                opts["windows"] = os.path.abspath(os.path.expanduser(value))
             elif a == "--parallel":
                 opts["parallel"] = int(value)
             elif a == "--languages":
@@ -187,9 +194,11 @@ def parse_args(argv):
             if a not in known_versions():
                 sys.exit(f"Unknown version {a}.\n{usage}")
             opts["version"] = a
-    if (opts["data_from"] or not opts["device"]) and not opts["version"]:
+    if opts["windows"] and opts["data_from"]:
+        sys.exit(f"--windows and --data-from do not go together.\n{usage}")
+    if (opts["data_from"] or not opts["device"]) and not opts["version"] and not opts["windows"]:
         sys.exit(f"--no-device and --data-from need the version, e.g. python3 mirror.py 7.3.0 ...\n{usage}")
-    if opts["data_from"]:
+    if opts["data_from"] or opts["windows"]:
         opts["device"] = False
     return opts
 
@@ -351,7 +360,29 @@ def ensure_game(serial, version):
     return installed
 
 
-def pick_device(opts):
+def pick_source():
+    """Asks where the game data comes from; returns "windows", "phone" or "waydroid"."""
+    say("""
+Where does the game data come from? It has to be the same game version as the mirror.
+  1  The Windows game on this computer (only its folder is needed; the easiest way)
+  2  Phone or tablet with the official game (USB)
+  3  Waydroid on this computer with the official game (Linux)""")
+    while True:
+        answer = ask("Choice [1/2/3]: ")
+        if answer in ("1", "2", "3"):
+            return ("windows", "phone", "waydroid")[int(answer) - 1]
+
+
+def ask_windows_folder():
+    while True:
+        folder = os.path.expanduser(ask("Folder of the Windows game (with its .exe file): ").strip("\"' "))
+        try:
+            return WindowsGame(folder)
+        except Stop as s:
+            say(str(s))
+
+
+def pick_device(opts, kind=None):
     if not shutil.which("adb"):
         raise Stop("adb was not found. Install the Android platform tools and make sure adb is "
                    f"on your PATH: {PLATFORM_TOOLS}")
@@ -368,16 +399,8 @@ def pick_device(opts):
         raise Stop("not exactly one ready adb device; pick one with --device <serial>.")
     say("""
 Before you start: install the OFFICIAL game on the device (not our Grasscutter app),
-from the Play Store or as the APK of the version you want. No root is needed.
-
-Which device do you use?
-  1  Phone or tablet (USB)
-  2  Waydroid on this computer (Linux)""")
-    while True:
-        answer = ask("Choice [1/2]: ")
-        if answer in ("1", "2"):
-            break
-    serial = phone_device() if answer == "1" else waydroid_device()
+from the Play Store or as the APK of the version you want. No root is needed.""")
+    serial = phone_device() if kind == "phone" else waydroid_device()
     say(f"Connected: {serial}")
     return serial
 
@@ -466,6 +489,71 @@ class Folder:
             shutil.copyfile(os.path.join(self.root, r), dest)
             if progress:
                 progress.add(os.path.getsize(dest))
+
+
+class WindowsGame(Folder):
+    """Reads the game data the Windows game was installed with.
+
+    The game data is the same for every platform (its folder on the server is called
+    "General"): the same files in the same format, only from another revision. Later
+    downloads of the Windows game (its Persistent folder) are left out on purpose, so
+    every installation of one version gives the same files.
+    """
+
+    LISTS = {"data_versions_persist": "data_versions_streaming",
+             "silence_data_versions_persist": "silence_versions_streaming"}
+
+    def __init__(self, root):
+        for sub in ("", "GenshinImpact_Data", "YuanShen_Data"):
+            folder = os.path.join(root, sub, "StreamingAssets")
+            if os.path.isfile(os.path.join(folder, "data_versions_streaming")):
+                super().__init__(folder)
+                return
+        raise Stop(f"{root} is not the folder of the Windows game (the one with the game's .exe "
+                   "file).")
+
+    def path(self, rel):
+        return self.LISTS.get(rel, rel)
+
+    def exists(self, rel):
+        return super().exists(self.path(rel))
+
+    def read(self, rel):
+        return super().read(self.path(rel))
+
+    def revision(self, name):
+        try:
+            text = self.read(f"AssetBundles/{name}_revision").decode().strip()
+        except (OSError, UnicodeDecodeError):
+            text = ""
+        if not text.isdigit():
+            raise Stop(f"the Windows game has no readable {name}_revision file.")
+        return int(text)
+
+    def version(self):
+        """The known game version whose Windows release has this game data, or None."""
+        found = self.revision("data")
+        for version in known_versions():
+            with open(os.path.join(HERE, "versions", version + ".json")) as f:
+                if json.load(f).get("windowsData") == found:
+                    return version
+        return None
+
+    def check(self):
+        """Every file must be the original one: a changed file would go to every player."""
+        for name in self.LISTS:
+            entries = read_list(self.read(name))
+            progress = Progress("Checking the Windows game", sum(e["fileSize"] for e in entries))
+            bad = []
+            for e in entries:
+                path = os.path.join(self.root, "AssetBundles", e["remoteName"])
+                if not os.path.isfile(path) or md5_of(path) != e["md5"]:
+                    bad.append(e["remoteName"])
+                progress.add(e["fileSize"])
+            progress.finish()
+            if bad:
+                raise Stop(f"{len(bad)} game data file(s) of the Windows game are missing or "
+                           f"changed, e.g. {bad[0]}. Repair the game first.")
 
 
 # ---------------------------------------------------------------- checksums
@@ -635,7 +723,8 @@ def game_data(opts, src):
             for c in changed:
                 say(f"  {c}")
         say(f"{list_base}: {len(entries)} files copied to {target}")
-    say("Game data complete. Keep this copy: it cannot be downloaded.")
+    say("Game data complete." if isinstance(src, WindowsGame)
+        else "Game data complete. Keep this copy: it cannot be downloaded.")
 
 
 # ---------------------------------------------------------------- resources
@@ -881,6 +970,28 @@ def region_values(opts):
         f.write("\n")
     say(f"\nValues for the server's region file (RegionInfo of OSRELAndroid{opts['version']}.json) "
         f"written to {path}.")
+    needed = ("ResVersionConfig", "ClientDataVersion", "ClientSilenceDataVersion")
+    if not all(k in out for k in needed):
+        return
+    branch = cfg["branch"]
+    info = {"ResourceUrl": "{mirror}/client_game_res/" + branch,
+            "NextResourceUrl": "{mirror}/client_game_res/" + branch,
+            "ResourceUrlBak": branch, "ResourceUrlBackup": "",
+            "DataUrl": "{mirror}/client_design_data/" + branch, "DataUrlBackup": "",
+            "NextResVersionConfig": {"Branch": branch, "Md5": "0", "ReleaseTotalSize": "0",
+                                     "Relogin": False, "Version": 0}}
+    info.update(out)
+    info["ResVersionConfig"] = dict(out["ResVersionConfig"], ReleaseTotalSize="0", Relogin=False)
+    # The server puts its own address in.
+    info.update({"GameBiz": "hk4e_global", "AreaType": "OVERSEAS", "UseGateserverDomainName": False,
+                 "GateserverIp": "127.0.0.1", "GateserverPort": 22102, "PrivacyPolicyUrl": "",
+                 "CdkeyUrl": ""})
+    name = f"OSRELAndroid{opts['version']}.json"
+    with open(os.path.join(opts["to"], name), "w") as f:
+        json.dump({"RegionInfo": info, "Retcode": 0}, f, indent=4)
+        f.write("\n")
+    say(f"The finished region file is {os.path.join(opts['to'], name)}. Copy it into the server's "
+        f"folder data/version/{opts['version']} and restart the server.")
 
 
 # ---------------------------------------------------------------- main
@@ -891,11 +1002,26 @@ def main():
     do_data = opts["only"] in (None, "data")
     problems = []
 
-    src = None
-    if opts["data_from"]:
+    src = kind = None
+    if opts["windows"]:
+        src = WindowsGame(opts["windows"])
+    elif opts["device"] and not opts["serial"] and interactive():
+        kind = pick_source()
+        if kind == "windows":
+            src = ask_windows_folder()
+    if src:
+        found = src.version()
+        if not found:
+            raise Stop(f"this Windows game has the game data {src.revision('data')}, which belongs "
+                       f"to none of the known versions ({', '.join(known_versions())}).")
+        if opts["version"] and found != opts["version"]:
+            raise Stop(f"this is the Windows game {found}, not {opts['version']}.")
+        opts["version"] = found
+        say(f"\nUsing the game data of the Windows game {found} in {src.root}.")
+    elif opts["data_from"]:
         src = Folder(opts["data_from"])
     elif opts["device"]:
-        serial = pick_device(opts)
+        serial = pick_device(opts, kind)
         installed = ensure_game(serial, opts["version"]) if interactive() else game_version(serial)
         if not installed:
             raise Stop("the official game is not installed on the device.")
@@ -909,6 +1035,10 @@ def main():
         src = Adb(serial)
         say(f"\nUsing {serial} with the game {installed}.")
     opts["cfg"] = json.load(open(os.path.join(HERE, "versions", opts["version"] + ".json")))
+    if isinstance(src, WindowsGame):
+        # Its own revision numbers, so it never mixes with a copy from a device.
+        for key in ("data", "silence"):
+            opts["cfg"][key]["version"] = src.revision(key)
 
     base = root = entries = languages = None
     if do_res:
@@ -930,6 +1060,8 @@ def main():
     if do_data:
         if src:
             try:
+                if isinstance(src, WindowsGame):
+                    src.check()
                 game_data(opts, src)
             except Stop as s:
                 say(f"ERROR (game data): {s}")
@@ -940,7 +1072,7 @@ def main():
 
     if do_res:
         try:
-            resources(opts, src, base, root, entries, languages)
+            resources(opts, None if isinstance(src, WindowsGame) else src, base, root, entries, languages)
         except Stop as s:
             say(f"ERROR (graphics, audio, videos): {s}")
             problems.append("graphics, audio, videos")
